@@ -43,6 +43,9 @@ Box = Tuple[int, int, int, int]
 #: Label used for a crop that holds no object worth naming.
 EMPTY_LABEL = "nothing"
 
+#: Class name the field model uses for a crop with no waste in it.
+EMPTY_CLASS = "empty"
+
 #: Label used when nothing clears the confidence threshold.
 UNCERTAIN_LABEL = "uncertain"
 
@@ -253,21 +256,23 @@ def classify_tiles(
             )
             continue
         raw = predict_pil_image(crop, model, meta, device=device)
+        label = str(raw["label"])
+        empty = label == EMPTY_CLASS
         results.append(
             TileResult(
                 index=index,
                 box=box,
-                label=str(raw["label"]),
+                label=EMPTY_LABEL if empty else label,
                 confidence=float(raw["confidence"]),  # type: ignore[arg-type]
                 probabilities={k: float(v) for k, v in dict(raw["probabilities"]).items()},  # type: ignore[arg-type]
                 flat_fraction=flat,
-                empty=False,
+                empty=empty,
             )
         )
     elapsed = (time.perf_counter() - started) * 1000.0
 
-    summary = summarize_tiles(results, threshold)
     regions = merge_regions(results, grid, threshold, image_size=(width, height))
+    summary = summarize_regions(regions, results, threshold)
     return TiledPrediction(
         tiles=tuple(results),
         grid=grid,
@@ -385,6 +390,57 @@ def merge_regions(
                 )
             )
     return regions
+
+
+def summarize_regions(
+    regions: Sequence[Region],
+    tiles: Sequence[TileResult],
+    threshold: float,
+) -> TileSummary:
+    """Count regions per class so the summary and the overlay always agree.
+
+    The two-tile rule turns a lone tile into ``uncertain``; counting tiles
+    instead of regions would report a dominant material that the overlay never
+    shows.
+    """
+    counts: Dict[str, int] = {}
+    sums: Dict[str, float] = {}
+    confident_tiles = 0
+    for region in regions:
+        if region.label in (EMPTY_LABEL, UNCERTAIN_LABEL):
+            continue
+        counts[region.label] = counts.get(region.label, 0) + 1
+        sums[region.label] = sums.get(region.label, 0.0) + region.confidence
+        confident_tiles += region.tile_count
+
+    empty_tiles = sum(1 for tile in tiles if tile.empty)
+    if counts:
+        dominant = max(counts, key=lambda key: (counts[key], sums[key]))
+        dominant_confidence = sums[dominant] / counts[dominant]
+    elif regions and all(region.label == EMPTY_LABEL for region in regions):
+        dominant = EMPTY_LABEL
+        dominant_confidence = sum(region.confidence for region in regions) / len(regions)
+    else:
+        dominant = UNCERTAIN_LABEL
+        dominant_confidence = 0.0
+
+    material_tiles = [tile for tile in tiles if not tile.empty]
+    mean_confidence = (
+        sum(tile.confidence for tile in material_tiles) / len(material_tiles)
+        if material_tiles
+        else 0.0
+    )
+    return TileSummary(
+        counts=counts,
+        confidence_sums=sums,
+        confident_tiles=confident_tiles,
+        total_tiles=len(tiles),
+        empty_tiles=empty_tiles,
+        dominant=dominant,
+        dominant_confidence=dominant_confidence,
+        mean_confidence=mean_confidence,
+        threshold=threshold,
+    )
 
 
 def summarize_tiles(tiles: Sequence[TileResult], threshold: float) -> TileSummary:

@@ -16,6 +16,7 @@ CLASS_LABELS: Dict[str, str] = {
     "paper": "Paper",
     "other": "Other",
     "nothing": "Nothing here",
+    "empty": "Nothing here",
     "uncertain": "Uncertain",
 }
 

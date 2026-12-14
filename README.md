@@ -271,3 +271,42 @@ needs frames from the boat camera, not tuning:
 - for scattered bottles specifically, a bottle detector trained on bounding
   boxes (a few hundred annotated frames) is the right tool, because the object
   is smaller than any sensible tile.
+
+### Field model: trained for photographs, not for the landfill split
+
+The dashboard now serves `artifacts/field_model.pt`, a four-class
+MobileNetV3-Small (`plastic` / `paper` / `other` / `empty`) trained on openly
+licensed photographs instead of on RealWaste alone. The RealWaste checkpoint
+stays in `artifacts/transfer_finetune_best.pt` and still backs the report
+numbers in section 3; it is not what the dashboard uses any more.
+
+Training data (frame-level labels only, no bounding boxes, no hand annotation):
+
+| source | licence | what it contributes | images used |
+|---|---|---|---|
+| Wikimedia Commons, categories *Plastic pollution* and *Plastic waste* | per file, recorded in the download manifest | scenes of plastic waste on water and on land | 144 |
+| English Wikipedia article media (*Plastic pollution*, *Marine debris*, *Marine plastic pollution*, *Beach cleanup*, *Litter*, *Cardboard*, *Corrugated fiberboard*, *Landfill*) | per file | plastic, carton and landfill scenes | 108 |
+| Wikipedia article media for water, sky, sand (*Sea*, *Ocean*, *Lake*, *River*, *Pond*, *Canal*, *Beach*, *Water*, *Sky*, *Sand*) | per file | empty water, sky and ground | 201 |
+| TrashNet (`garythung/trashnet` on Hugging Face) | MIT | paper, cardboard, glass, metal and trash objects | 400 |
+| Underwater trash set (`karanwxlia/Underwater-Trash-Detection-Dataset`, Roboflow `utd2-hyo53` v8) | CC BY 4.0 | waste photographed in water | not used in the final model |
+
+Measured on the twelve openly licensed water-surface photographs that are in
+no training split (verified: zero file-title overlap between the test photos
+and the training pool), every one of them a plastic-dominated scene:
+
+| model | says plastic |
+|---|---|
+| RealWaste checkpoint (previous dashboard model) | 1 / 12 |
+| field model, whole frame | 7 / 12 |
+| field model, tiled dashboard pipeline | 5 / 12 |
+
+Both of the photographs he sent from his laptop now come out as plastic
+(0.61 and 0.68) where the old model said paper and other.
+
+What this model still gets wrong, in the same measurement: it calls five of
+the twelve plastic scenes *empty*, and the validation split shows the same
+confusion in the other direction (clean water called plastic). The test set is
+twelve photographs, so these are counts, not percentages worth quoting to two
+decimals. It is a real improvement on his complaint and it is not a solved
+problem: the next step is more labelled river-surface frames, which the same
+`scripts/finetune_water.py` and the same folder layout can absorb.

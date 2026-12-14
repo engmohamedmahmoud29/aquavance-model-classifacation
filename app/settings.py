@@ -58,7 +58,7 @@ class DashboardSettings:
 
     def __post_init__(self) -> None:
         defaults = {
-            "checkpoint": self.project_root / "artifacts" / "transfer_finetune_best.pt",
+            "checkpoint": self.project_root / "artifacts" / "field_model.pt",
             "metrics": self.project_root / "reports" / "metrics.json",
             "comparison": self.project_root / "reports" / "comparison.csv",
             "splits": self.project_root / "artifacts" / "splits.csv",
