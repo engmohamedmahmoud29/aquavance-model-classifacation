@@ -1,0 +1,340 @@
+{
+  "test_set": "12 openly licensed water-surface photographs (Wikimedia Commons), none in training; 0 title overlap with the training pool",
+  "old_checkpoint": {
+    "plastic_full_frame": "1/12"
+  },
+  "field_model": {
+    "plastic_full_frame": "7/12",
+    "plastic_tiled_dominant": "5/12"
+  },
+  "his_screenshots": {
+    "image-a193af8a.jpg": "plastic 0.61",
+    "image-c9fcd6b3.jpg": "plastic 0.68"
+  },
+  "per_photo": [
+    {
+      "photo": "c001.jpg",
+      "old": [
+        "paper",
+        0.76
+      ],
+      "field_full": [
+        "empty",
+        0.91
+      ],
+      "field_tiled_dominant": "plastic",
+      "regions": [
+        [
+          "nothing",
+          2
+        ],
+        [
+          "plastic",
+          2
+        ],
+        [
+          "uncertain",
+          1
+        ],
+        [
+          "uncertain",
+          1
+        ]
+      ]
+    },
+    {
+      "photo": "c002.jpg",
+      "old": [
+        "other",
+        0.53
+      ],
+      "field_full": [
+        "plastic",
+        0.75
+      ],
+      "field_tiled_dominant": "plastic",
+      "regions": [
+        [
+          "plastic",
+          2
+        ],
+        [
+          "nothing",
+          2
+        ],
+        [
+          "uncertain",
+          1
+        ],
+        [
+          "nothing",
+          1
+        ]
+      ]
+    },
+    {
+      "photo": "c004.jpg",
+      "old": [
+        "other",
+        0.49
+      ],
+      "field_full": [
+        "plastic",
+        0.9
+      ],
+      "field_tiled_dominant": "uncertain",
+      "regions": [
+        [
+          "nothing",
+          3
+        ],
+        [
+          "nothing",
+          1
+        ],
+        [
+          "uncertain",
+          1
+        ],
+        [
+          "nothing",
+          1
+        ]
+      ]
+    },
+    {
+      "photo": "c007.jpg",
+      "old": [
+        "paper",
+        0.7
+      ],
+      "field_full": [
+        "empty",
+        0.93
+      ],
+      "field_tiled_dominant": "nothing",
+      "regions": [
+        [
+          "nothing",
+          6
+        ]
+      ]
+    },
+    {
+      "photo": "c009.jpg",
+      "old": [
+        "other",
+        0.51
+      ],
+      "field_full": [
+        "plastic",
+        1.0
+      ],
+      "field_tiled_dominant": "uncertain",
+      "regions": [
+        [
+          "nothing",
+          2
+        ],
+        [
+          "uncertain",
+          1
+        ],
+        [
+          "nothing",
+          2
+        ],
+        [
+          "nothing",
+          1
+        ]
+      ]
+    },
+    {
+      "photo": "c012.jpg",
+      "old": [
+        "other",
+        0.62
+      ],
+      "field_full": [
+        "plastic",
+        0.67
+      ],
+      "field_tiled_dominant": "uncertain",
+      "regions": [
+        [
+          "nothing",
+          3
+        ],
+        [
+          "nothing",
+          2
+        ],
+        [
+          "uncertain",
+          1
+        ]
+      ]
+    },
+    {
+      "photo": "c015.jpg",
+      "old": [
+        "paper",
+        0.64
+      ],
+      "field_full": [
+        "plastic",
+        0.5
+      ],
+      "field_tiled_dominant": "uncertain",
+      "regions": [
+        [
+          "nothing",
+          3
+        ],
+        [
+          "uncertain",
+          1
+        ],
+        [
+          "nothing",
+          2
+        ]
+      ]
+    },
+    {
+      "photo": "c018.jpg",
+      "old": [
+        "plastic",
+        0.65
+      ],
+      "field_full": [
+        "empty",
+        0.91
+      ],
+      "field_tiled_dominant": "plastic",
+      "regions": [
+        [
+          "nothing",
+          3
+        ],
+        [
+          "nothing",
+          1
+        ],
+        [
+          "plastic",
+          2
+        ]
+      ]
+    },
+    {
+      "photo": "c021.jpg",
+      "old": [
+        "other",
+        0.73
+      ],
+      "field_full": [
+        "plastic",
+        0.73
+      ],
+      "field_tiled_dominant": "plastic",
+      "regions": [
+        [
+          "nothing",
+          3
+        ],
+        [
+          "nothing",
+          1
+        ],
+        [
+          "plastic",
+          2
+        ]
+      ]
+    },
+    {
+      "photo": "c024.jpg",
+      "old": [
+        "paper",
+        0.79
+      ],
+      "field_full": [
+        "empty",
+        1.0
+      ],
+      "field_tiled_dominant": "uncertain",
+      "regions": [
+        [
+          "uncertain",
+          1
+        ],
+        [
+          "nothing",
+          2
+        ],
+        [
+          "nothing",
+          2
+        ],
+        [
+          "uncertain",
+          1
+        ]
+      ]
+    },
+    {
+      "photo": "c137.jpg",
+      "old": [
+        "other",
+        0.49
+      ],
+      "field_full": [
+        "empty",
+        0.99
+      ],
+      "field_tiled_dominant": "uncertain",
+      "regions": [
+        [
+          "nothing",
+          3
+        ],
+        [
+          "uncertain",
+          1
+        ],
+        [
+          "nothing",
+          1
+        ],
+        [
+          "uncertain",
+          1
+        ]
+      ]
+    },
+    {
+      "photo": "c139.jpg",
+      "old": [
+        "other",
+        0.83
+      ],
+      "field_full": [
+        "plastic",
+        1.0
+      ],
+      "field_tiled_dominant": "plastic",
+      "regions": [
+        [
+          "nothing",
+          3
+        ],
+        [
+          "plastic",
+          3
+        ]
+      ]
+    }
+  ]
+}

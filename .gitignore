@@ -12,6 +12,9 @@ artifacts/*
 !artifacts/transfer_finetune_best.pt
 !artifacts/transfer_finetune_best_metrics.json
 !artifacts/water_finetune_exploratory.pt
+# The dashboard serves this checkpoint, so a clone must have it too.
+!artifacts/field_model.pt
+!artifacts/field_model_metrics.json
 
 # Python
 __pycache__/
