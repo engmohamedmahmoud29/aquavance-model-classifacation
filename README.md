@@ -339,3 +339,59 @@ whether the classifier was right.
 What would change the answer: boxes drawn on river-surface frames (the same
 kind of photograph the boat will see), a few hundred of them; the training and
 evaluation code in this repository would then run unchanged.
+
+### Zero-shot detection: text prompts instead of training (2026-12-14)
+
+The next thing tried was a text-prompted open-vocabulary detector, so that no
+new annotation was needed: GroundingDINO-tiny (`IDEA-Research/grounding-dino-tiny`,
+transformers 4.46.3, CPU), prompted with "plastic bottle. plastic waste.
+plastic bag. bottle. carton. cardboard. trash in water. litter.". Each frame is
+resized to a 512 px shortest edge (the default 800 px input exhausts a 2 GB
+box), one frame at a time, about 4.6 s per frame.
+
+| on the fixed test sets | plastic scenes (70) | clean-water false positives (116) | his 12 photos |
+|---|---|---|---|
+| field model (shipped) | 49 | 38 | 7 |
+| zero-shot, threshold 0.30 | 61 | 38 | 11 |
+| zero-shot, threshold 0.32 | 54 | 34 | 10 |
+| zero-shot, threshold 0.36 | 47 | 27 | 8 |
+
+At 0.32 it is ahead of the shipped model on both counts, and it recovers four of
+the five of his photos the field model calls empty (c001, c007, c018, c024).
+It is still not shipped, for two reasons that are about the product rather than
+the numbers. First, it cannot run in this app: a 700 MB model answering in 4.6 s
+per frame on one CPU, against a 10 MB MobileNet that answers in milliseconds.
+Second, what it draws is not what the dashboard shows. At 0.30 it returns 1-2
+boxes covering 25-50% of the frame, labelled with phrase soup such as "plastic
+bottle plastic bag carton cardboard" or "trash water" - it marks the
+debris-covered stretch of river, it does not localize items on a wide shot. An
+overlay of half-frame blobs would look worse to the user than the region
+overlay that is live now.
+
+### Auto-labelling with the zero-shot detector (2026-12-14)
+
+If the detector cannot be the product, it could still label training data. 114
+pollution frames and 112 calm-water frames were downloaded from Wikimedia
+Commons categories disjoint from the test sets (Plastic pollution, Litter,
+Water pollution in India; Reservoirs). The detector labelled all of them: 69
+pollution frames scoring 0.36 or more were added to the pool as plastic scenes,
+and 28 calm-water frames scoring under 0.20 were added as empty scenes. The
+shipped model was then fine-tuned on that enlarged pool (855 -> 952 images).
+
+| on the fixed test sets | plastic scenes (70) | clean-water false positives (116) | his 12 photos |
+|---|---|---|---|
+| field model (shipped) | 49 | 38 | 7 |
+| + wide scenes, both classes, 12 epochs, lr 1e-4 | 38 | 8 | 0 |
+| + wide plastic scenes only, 6 epochs, lr 3e-5 | 43 | 15 | 3 |
+
+Both variants move the model in the same direction: it learns that a wide,
+calm water surface is empty, which is why the clean-water false positives fall
+so far, and it pays for that by dropping plastic scenes and most of his photos.
+Neither beats the shipped model on both counts, so neither is shipped and
+`artifacts/field_model.pt` is unchanged.
+
+The lesson is the same one the detector experiment taught: the missing signal is
+not more unlabelled wide shots, it is correct labels on wide shots of water with
+waste in it. Auto-labelling with this detector cannot supply them, because on
+exactly those frames the detector's own call is a half-frame blob rather than an
+item.
