@@ -175,8 +175,9 @@ The terminal prints the address: **http://127.0.0.1:8000**. Stop with `Ctrl+C`.
 - **Port:** `python run_dashboard.py --port 8080`. **API docs:** `/api/docs`.
 - **Tiled region analysis.** The classifier labels one crop at a time; tiling
   slides half-frame windows over the frame (`POST /api/analyze`). Neighbouring
-  tiles with the same label are merged into one region, and each region gets a
-  single label placed so it never covers another one. It is a classifier
+  tiles with the same label are merged into rectangles that partition the frame,
+  so region boxes never overlap, and each region gets a single label placed so
+  it never covers another one. It is a classifier
   applied to crops, not an object detector: it cannot separate two touching
   objects inside one tile, find objects smaller than a tile, or recover an
   object split across a tile edge.
@@ -238,9 +239,10 @@ licensed water-surface photographs that are not in any training split.
 |---|---|---|
 | labels on flat tiles (open water, sky) | a material on 44% of them | 0: the emptiness gate reports *nothing here* |
 | labels on textured background (concrete, rippled water, cloudy sky) | a material | still a material - see the limits below |
-| labels overlapping each other | common (one per tile) | one label per merged region, never overlapping |
-| tiles per frame | 6x4 = 24 small tiles | 4x3 = 12 half-frame tiles |
-| plastic tiles on 12 water photographs | 17/248 tiles, plastic dominant on 1 of 12 frames | 6/144 tiles, plastic dominant on 1 of 12 frames |
+| overlapping labels and boxes | common: one label per tile, and neighbouring boxes on top of each other | regions partition the frame exactly, so no two boxes can overlap |
+| tiles per frame | 6x4 = 24 small tiles | 3x2 = 6 half-frame tiles |
+| tiles judged empty on 12 water photographs | none: every tile was classified | 22 of 72 tiles (31%) |
+| plastic tiles on the same 12 photographs | 17/248 tiles, plastic dominant on 1 of 12 frames | 2/72 tiles, plastic dominant on 1 of 12 frames |
 
 Class meaning, for the dashboard screens: *plastic* is plastic bottles,
 *paper* is cartons and cardboard, *other* is an object the model cannot place,

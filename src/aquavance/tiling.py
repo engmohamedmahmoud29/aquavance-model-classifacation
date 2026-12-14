@@ -180,12 +180,19 @@ def plan_tiles(
     stride = max(8, int(round(side * (1.0 - overlap))))
 
     def starts(limit: int) -> List[int]:
-        positions = list(range(0, max(limit - side, 0) + 1, stride))
-        if not positions:
-            positions = [0]
-        if positions[-1] + side < limit:
-            positions.append(limit - side)
-        return positions
+        """Evenly spaced starts covering ``limit`` without a sliver at the edge.
+
+        The old version appended ``limit - side`` whenever the stride grid
+        stopped short, which left a 24 px wide column next to a 360 px one and
+        produced region boxes a few pixels wide.
+        """
+        if limit <= side:
+            return [0]
+        count = max(1, int(round((limit - side) / stride)) + 1)
+        if count == 1:
+            return [0]
+        step = (limit - side) / (count - 1)
+        return [int(round(index * step)) for index in range(count)]
 
     xs = starts(width)
     ys = starts(height)
@@ -260,7 +267,7 @@ def classify_tiles(
     elapsed = (time.perf_counter() - started) * 1000.0
 
     summary = summarize_tiles(results, threshold)
-    regions = merge_regions(results, grid, threshold)
+    regions = merge_regions(results, grid, threshold, image_size=(width, height))
     return TiledPrediction(
         tiles=tuple(results),
         grid=grid,
@@ -286,58 +293,87 @@ def merge_regions(
     tiles: Sequence[TileResult],
     grid: Tuple[int, int],
     threshold: float,
+    image_size: Tuple[int, int] | None = None,
 ) -> List[Region]:
-    """Join neighbouring tiles that share a label into single regions.
+    """Join neighbouring tiles that share a label into rectangles.
 
-    Tiles are laid out row by row (``index = row * columns + column``), so a
-    flood fill over that grid is enough. Empty tiles are merged too, so a
-    stretch of open water is one region rather than nine, but they are not
-    reported as material.
+    Tiles are laid out row by row (``index = row * columns + column``). The
+    grid is carved into rectangles greedily, widest first, so two regions can
+    never cover the same pixels: a flood fill would give an L-shaped region
+    whose bounding box overlaps its neighbour's, which is exactly the
+    overlapping boxes the old overlay drew. Empty tiles are merged the same
+    way, so a stretch of open water is one region rather than nine, but they
+    are not reported as material.
     """
     columns, rows = grid
     if columns <= 0 or rows <= 0:
         return []
     labels = {tile.index: _tile_label(tile, threshold) for tile in tiles}
+    xs = sorted({tile.box[0] for tile in tiles})
+    ys = sorted({tile.box[1] for tile in tiles})
+    image_width, image_height = image_size or (
+        max(tile.box[2] for tile in tiles),
+        max(tile.box[3] for tile in tiles),
+    )
+
+    def cell_box(row: int, column: int) -> Box:
+        """Pixel box of one grid cell, partitioned so cells never overlap."""
+        left = xs[column]
+        top = ys[row]
+        right = xs[column + 1] if column + 1 < len(xs) else image_width
+        bottom = ys[row + 1] if row + 1 < len(ys) else image_height
+        return (left, top, right, bottom)
+
     by_index = {tile.index: tile for tile in tiles}
-    seen: set[int] = set()
+    remaining = set(by_index)
     regions: List[Region] = []
 
-    for start in sorted(by_index):
-        if start in seen:
-            continue
-        label = labels[start]
-        stack = [start]
-        seen.add(start)
-        members: List[TileResult] = []
-        while stack:
-            current = stack.pop()
-            members.append(by_index[current])
-            row, column = divmod(current, columns)
-            for nrow, ncolumn in ((row - 1, column), (row + 1, column), (row, column - 1), (row, column + 1)):
-                if not (0 <= nrow < rows and 0 <= ncolumn < columns):
-                    continue
-                neighbour = nrow * columns + ncolumn
-                if neighbour in seen or neighbour not in by_index:
-                    continue
-                if labels[neighbour] != label:
-                    continue
-                seen.add(neighbour)
-                stack.append(neighbour)
-
-        left = min(tile.box[0] for tile in members)
-        top = min(tile.box[1] for tile in members)
-        right = max(tile.box[2] for tile in members)
-        bottom = max(tile.box[3] for tile in members)
-        confidence = sum(tile.confidence for tile in members) / len(members)
-        regions.append(
-            Region(
-                index=len(regions),
-                box=(left, top, right, bottom),
-                label=label,
-                confidence=confidence,
-                tile_count=len(members),
+    for row in range(rows):
+        for column in range(columns):
+            start_index = row * columns + column
+            if start_index not in remaining:
+                continue
+            label = labels[start_index]
+            rect_width = 0
+            while (
+                column + rect_width < columns
+                and (row * columns + column + rect_width) in remaining
+                and labels[row * columns + column + rect_width] == label
+            ):
+                rect_width += 1
+            rect_height = 1
+            while row + rect_height < rows:
+                fits = all(
+                    (row + rect_height) * columns + column + offset in remaining
+                    and labels[(row + rect_height) * columns + column + offset] == label
+                    for offset in range(rect_width)
+                )
+                if not fits:
+                    break
+                rect_height += 1
+            cells = [
+                (row + y) * columns + column + x
+                for y in range(rect_height)
+                for x in range(rect_width)
+            ]
+            for cell in cells:
+                remaining.discard(cell)
+            members = [by_index[cell] for cell in cells]
+            cell_boxes = [cell_box((row + y), (column + x)) for y in range(rect_height) for x in range(rect_width)]
+            left = min(box[0] for box in cell_boxes)
+            top = min(box[1] for box in cell_boxes)
+            right = max(box[2] for box in cell_boxes)
+            bottom = max(box[3] for box in cell_boxes)
+            confidence = sum(tile.confidence for tile in members) / len(members)
+            regions.append(
+                Region(
+                    index=len(regions),
+                    box=(left, top, right, bottom),
+                    label=label,
+                    confidence=confidence,
+                    tile_count=len(members),
+                )
             )
-        )
     return regions
 
 
