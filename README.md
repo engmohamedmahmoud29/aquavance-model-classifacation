@@ -310,3 +310,32 @@ twelve photographs, so these are counts, not percentages worth quoting to two
 decimals. It is a real improvement on his complaint and it is not a solved
 problem: the next step is more labelled river-surface frames, which the same
 `scripts/finetune_water.py` and the same folder layout can absorb.
+
+### Detector experiment: what was tried and what it measured
+
+A YOLOv8n detector was fine-tuned on TACO (Trash Annotations in Context, repo
+`pedropro/TACO`, MIT toolkit): 1,500 openly licensed images, 4,220 boxes,
+mapped to the same three classes (plastic / paper / other). 320 px, batch 16,
+100 epochs, CPU only. It was measured on the same fixed sets as the field
+model, and it was not shipped, because it did not beat the classifier.
+
+| on the fixed test sets | plastic scenes (70) | clean-water false positives (116) | his 12 photos |
+|---|---|---|---|
+| field model (shipped) | 46 | 38 | 7 |
+| detector, conf 0.20 | 17 | 29 | 5 |
+| detector, conf 0.35 | 10 | 16 | 3 |
+| hybrid: classifier proposes, detector confirms (conf 0.20) | 10 | 8 | 2 |
+
+The detector's one advantage is precision: the hybrid keeps 10 of the 46
+correct scenes while dropping 30 of the 38 false ones. Its cost is recall - it
+keeps only a fifth of the correct scenes - so as a product it is worse than the
+classifier alone. That is why the dashboard still serves `field_model.pt`.
+
+Why it under-performs, in one line: TACO boxes are close-up litter on land and
+streets, and on a wide river-surface frame the detector's boxes land on texture
+rather than on the waste, so its confidence carries little information about
+whether the classifier was right.
+
+What would change the answer: boxes drawn on river-surface frames (the same
+kind of photograph the boat will see), a few hundred of them; the training and
+evaluation code in this repository would then run unchanged.
