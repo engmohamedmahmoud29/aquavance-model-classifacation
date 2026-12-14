@@ -19,8 +19,9 @@ from PIL import Image
 
 from aquavance.inference import load_model, predict_pil_image
 from aquavance.models import describe_model
+from aquavance.tiling import TiledPrediction, classify_tiles, render_overlay
 
-from ..presentation import class_label, class_note, confidence_band, model_label
+from ..presentation import class_label, confidence_band, model_label
 from ..settings import DashboardSettings
 
 
@@ -65,7 +66,7 @@ class ClassifierService:
                 return
             checkpoint = Path(str(self._settings.checkpoint))
             if not checkpoint.exists():
-                self._load_error = f"ملف الموديل مش موجود: {checkpoint}"
+                self._load_error = f"Checkpoint not found: {checkpoint}"
                 raise FileNotFoundError(self._load_error)
             torch.set_num_threads(max(1, self._settings.inference_threads))
             model, meta = load_model(checkpoint, device=torch.device("cpu"))
@@ -82,15 +83,11 @@ class ClassifierService:
         self.load()
         assert self._model is not None
         total, _ = describe_model(self._model)
-        name = f"{self._meta.get('backbone', 'model')} ({self._meta.get('model_type', 'transfer')})"
         return {
-            "name": name,
-            "name_ar": model_label(str(self._meta.get("backbone", "model"))),
+            "name": model_label(str(self._meta.get("backbone", "model"))),
             "image_size": int(self._meta.get("image_size", 128)),  # type: ignore[arg-type]
             "num_classes": int(self._meta.get("num_classes", 3)),  # type: ignore[arg-type]
             "params": total,
-            "checkpoint": str(self._settings.checkpoint),
-            "epoch": self._meta.get("epoch"),
         }
 
     def class_names(self) -> Tuple[str, ...]:
@@ -129,6 +126,80 @@ class ClassifierService:
             inference_ms=inference_ms,
         )
 
+    def analyze_regions(
+        self,
+        image: Image.Image,
+        tile_fraction: float = 0.34,
+        overlap: float = 0.25,
+        threshold: float = 0.60,
+        max_tiles: int = 36,
+    ) -> Tuple[TiledPrediction, Image.Image]:
+        """Run tiled inference and render the annotated overlay.
+
+        Returns the tiled prediction together with the overlay image so the
+        caller can either embed it or stream it as base64.
+        """
+        self.load()
+        assert self._model is not None
+        with self._lock:
+            tiled = classify_tiles(
+                image,
+                self._model,
+                self._meta,
+                tile_fraction=tile_fraction,
+                overlap=overlap,
+                threshold=threshold,
+                max_tiles=max_tiles,
+                device=torch.device("cpu"),
+            )
+        overlay = render_overlay(image, tiled, label_text={k: class_label(k) for k in tiled.tiles[0].probabilities} if tiled.tiles else None)
+        return tiled, overlay
+
+    def describe_regions(self, tiled: TiledPrediction) -> Dict[str, object]:
+        """Shape a tiled prediction into the JSON/template contract."""
+        summary = tiled.summary
+        ordered_classes = sorted(
+            {tile.label for tile in tiled.tiles},
+            key=lambda name: summary.counts.get(name, 0),
+            reverse=True,
+        )
+        regions = [
+            {
+                "index": tile.index,
+                "box": list(tile.box),
+                "label": tile.label,
+                "label_display": class_label(tile.label),
+                "confidence": tile.confidence,
+                "confident": tile.confidence >= tiled.threshold,
+            }
+            for tile in sorted(tiled.tiles, key=lambda item: item.confidence, reverse=True)
+        ]
+        return {
+            "summary": {
+                "dominant": summary.dominant,
+                "dominant_display": class_label(summary.dominant) if summary.dominant != "uncertain" else "Uncertain",
+                "dominant_confidence": summary.dominant_confidence,
+                "confident_tiles": summary.confident_tiles,
+                "total_tiles": summary.total_tiles,
+                "mean_confidence": summary.mean_confidence,
+                "threshold": tiled.threshold,
+                "counts": [
+                    {
+                        "key": name,
+                        "label": class_label(name),
+                        "regions": summary.counts.get(name, 0),
+                        "mean_confidence": (summary.confidence_sums.get(name, 0.0) / summary.counts[name]) if summary.counts.get(name) else 0.0,
+                    }
+                    for name in ordered_classes
+                ],
+            },
+            "grid": list(tiled.grid),
+            "tile_size": tiled.tile_size,
+            "stride": tiled.stride,
+            "inference_ms": round(tiled.inference_ms, 2),
+            "regions": regions,
+        }
+
     def describe_prediction(self, prediction: Prediction, filename: str, image: Image.Image, thumbnail: Optional[str]) -> Dict[str, object]:
         """Shape a :class:`Prediction` into the JSON contract of the API."""
         level, level_label = confidence_band(prediction.confidence)
@@ -136,15 +207,14 @@ class ClassifierService:
         info = self.model_info()
         return {
             "label": prediction.label,
-            "label_ar": class_label(prediction.label),
-            "label_note_ar": class_note(prediction.label),
+            "label_display": class_label(prediction.label),
             "confidence": prediction.confidence,
             "confidence_level": level,
-            "confidence_label_ar": level_label,
+            "confidence_label": level_label,
             "scores": [
                 {
                     "key": key,
-                    "label_ar": class_label(key),
+                    "label": class_label(key),
                     "probability": value,
                     "is_top": key == prediction.label,
                 }
@@ -153,10 +223,8 @@ class ClassifierService:
             "inference_ms": round(prediction.inference_ms, 2),
             "model": {
                 "name": str(info["name"]),
-                "name_ar": str(info["name_ar"]),
                 "image_size": int(info["image_size"]),  # type: ignore[arg-type]
                 "num_classes": int(info["num_classes"]),  # type: ignore[arg-type]
-                "checkpoint": str(info["checkpoint"]),
             },
             "image": {
                 "filename": filename,

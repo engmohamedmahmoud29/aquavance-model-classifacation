@@ -1,11 +1,10 @@
 {% extends "base.html" %}
-{% block title %}صنّف صورة مخلفات{% endblock %}
+{% block title %}Classify an image{% endblock %}
 
 {% block content %}
 <section class="page-head">
-  <p class="eyebrow">تجربة الموديل</p>
-  <h1>صنّف صورة مخلفات</h1>
-  <p class="lede">ارفع صورة من كاميرا القارب أو اسحبها هنا. الموديل بيرجّع الصنف المتوقع مع احتماليته لكل الأصناف التلاتة، والتحليل بيحصل على الجهاز نفسه.</p>
+  <h1>Classify an image</h1>
+  <p class="lede">Upload a frame to get the predicted class and the probability of each class.</p>
 </section>
 
 {% if load_error %}
@@ -15,8 +14,8 @@
 <div class="workbench">
   <form class="card" data-demo-form action="/predict" method="post" enctype="multipart/form-data">
     <div class="card-head">
-      <h2>الصورة</h2>
-      <span class="hint">JPG / PNG / WEBP — حتى 8 ميجا</span>
+      <h2>Image</h2>
+      <span class="hint">JPEG, PNG or WebP — up to 8 MB</span>
     </div>
 
     <label class="dropzone" data-dropzone for="file-input">
@@ -25,12 +24,11 @@
         <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
       </svg>
-      <span class="dz-title">اسحب الصورة هنا أو اضغط للاختيار</span>
-      <span class="dz-sub">بتتحلّل جوه اللابتوب، مفيش رفع على أي سيرفر برّه</span>
+      <span class="dz-title">Drop an image here or click to choose</span>
     </label>
 
     <figure class="preview" data-preview hidden>
-      <img alt="معاينة الصورة المختارة" data-preview-img>
+      <img alt="Selected image" data-preview-img>
       <figcaption>
         <span data-preview-name></span>
         <span data-preview-size></span>
@@ -38,8 +36,8 @@
     </figure>
 
     <div class="actions">
-      <button type="submit" class="btn btn-primary" data-submit disabled>حلّل الصورة</button>
-      <button type="button" class="btn btn-ghost" data-reset hidden>مسح</button>
+      <button type="submit" class="btn btn-primary" data-submit disabled>Classify image</button>
+      <button type="button" class="btn btn-ghost" data-reset hidden>Clear</button>
     </div>
   </form>
 
@@ -49,20 +47,13 @@
     {% endif %}
     {% if result %}
       {% include "partials/prediction.html" %}
+      {% if regions %}
+      <div class="region-slot">{% include "partials/regions.html" %}</div>
+      {% endif %}
     {% else %}
     <div class="empty">
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/>
-        <circle cx="9" cy="10" r="1.6" fill="currentColor"/>
-        <path d="M4.5 18l5-5 3.5 3.5L16 13l3.5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <strong>النتيجة هتظهر هنا</strong>
-      <span>الموديل بيختار واحد من تلات أصناف وبيقول احتمالية كل واحد.</span>
-      <div class="chips">
-        <span class="chip">بلاستيك</span>
-        <span class="chip">ورق</span>
-        <span class="chip">غير ذلك</span>
-      </div>
+      <strong>No image selected</strong>
+      <span>Results appear here.</span>
     </div>
     {% endif %}
   </div>

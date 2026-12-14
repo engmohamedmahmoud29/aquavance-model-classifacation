@@ -1,15 +1,17 @@
 """FastAPI application: the local waste-classification dashboard.
 
-Two screens, both served from this process:
+Screens served by this process:
 
-``/`` and ``/live``
-    Classify one uploaded image, or classify the centre of a live camera frame.
+``/``
+    Classify one uploaded image.
+``/live``
+    Classify the centre region of a live camera feed.
 ``/results``
-    The model comparison, confusion matrices, per-class scores, training
-    curves and the dataset summary, read from the reports the notebook wrote.
+    Model comparison, confusion matrices, per-class scores, dataset summary
+    and training curves, read from the reports the pipeline wrote.
 
-The app is created by :func:`create_app` so tests and scripts can build one
-against a different set of paths.
+The app is built by :func:`create_app` so tests and scripts can point it at a
+different set of paths.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ import logging
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -35,13 +37,11 @@ from .schemas import ErrorResponse, PredictionResponse
 from .services import ClassifierService, ReportsService
 from .settings import STATIC_DIR, TEMPLATES_DIR, DashboardSettings
 
-LOGGER = logging.getLogger("aquavance.dashboard")
-
-ACCEPTED_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+LOGGER = logging.getLogger("dashboard")
 
 
 def _thumbnail_data_url(image: Image.Image, settings: DashboardSettings) -> str:
-    """Return a small base64 JPEG preview of ``image`` for the result card."""
+    """Return a small base64 JPEG preview of ``image``."""
     preview = image.convert("RGB").copy()
     preview.thumbnail((settings.thumbnail_side, settings.thumbnail_side), Image.Resampling.LANCZOS)
     buffer = io.BytesIO()
@@ -50,7 +50,14 @@ def _thumbnail_data_url(image: Image.Image, settings: DashboardSettings) -> str:
     return f"data:image/jpeg;base64,{encoded}"
 
 
-def _decode_image(data: bytes, settings: DashboardSettings, filename: str) -> Image.Image:
+def _image_data_url(image: Image.Image, quality: int = 82) -> str:
+    """Return a base64 JPEG data URL of ``image`` (used for the tile overlay)."""
+    buffer = io.BytesIO()
+    image.convert("RGB").save(buffer, format="JPEG", quality=quality, optimize=True)
+    return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+def _decode_image(data: bytes, settings: DashboardSettings) -> Image.Image:
     """Validate and decode uploaded bytes into a PIL image.
 
     Raises
@@ -59,17 +66,17 @@ def _decode_image(data: bytes, settings: DashboardSettings, filename: str) -> Im
         When the upload is empty, too large or not an image Pillow can read.
     """
     if not data:
-        raise ImageInputError("الملف فاضي. اختار صورة تاني.")
+        raise ImageInputError("The file is empty.")
     if len(data) > settings.max_upload_bytes:
         limit = settings.max_upload_bytes // (1024 * 1024)
-        raise ImageInputError(f"حجم الصورة أكبر من {limit} ميجا. صغّرها وجرّب تاني.")
+        raise ImageInputError(f"Image is larger than {limit} MB.")
     try:
         image = Image.open(io.BytesIO(data))
         image.load()
     except (UnidentifiedImageError, OSError):
-        raise ImageInputError("الملف ده مش صورة مقروءة. المسموح: JPG أو PNG أو WEBP.") from None
+        raise ImageInputError("This file is not a readable image. Use JPEG, PNG or WebP.") from None
     if image.width < 16 or image.height < 16:
-        raise ImageInputError(f"الصورة صغيرة أوي ({image.width}×{image.height}).")
+        raise ImageInputError(f"Image is too small ({image.width}×{image.height}).")
     return image
 
 
@@ -79,7 +86,7 @@ def create_app(settings: Optional[DashboardSettings] = None) -> FastAPI:
     Parameters
     ----------
     settings:
-        Paths and limits.  Defaults to :class:`DashboardSettings` resolved
+        Paths and limits. Defaults to :class:`DashboardSettings` resolved
         against the project this file lives in.
 
     Returns
@@ -98,13 +105,13 @@ def create_app(settings: Optional[DashboardSettings] = None) -> FastAPI:
         try:
             await run_in_threadpool(classifier.load)
             LOGGER.info("checkpoint loaded in %.2fs", time.perf_counter() - started)
-        except Exception as error:  # keep serving so the page can explain it
+        except Exception as error:  # keep serving so the page can report it
             LOGGER.error("could not load checkpoint: %s", error)
         yield
 
     app = FastAPI(
-        title="تصنيف الصور — API محلي",
-        description="لوحة محلية لعرض نتائج موديل تصنيف المخلفات وتجربته على صورة أو كاميرا.",
+        title="Local inference API",
+        description="Classify an image with the trained waste-classification model.",
         version=__version__,
         docs_url="/api/docs",
         redoc_url=None,
@@ -120,7 +127,6 @@ def create_app(settings: Optional[DashboardSettings] = None) -> FastAPI:
     templates.env.filters["thousands"] = presentation.thousands
     templates.env.filters["duration"] = presentation.duration
     templates.env.filters["class_label"] = presentation.class_label
-    templates.env.filters["class_note"] = presentation.class_note
     templates.env.filters["model_label"] = presentation.model_label
 
     if STATIC_DIR.exists():
@@ -129,48 +135,50 @@ def create_app(settings: Optional[DashboardSettings] = None) -> FastAPI:
         app.mount("/figures", StaticFiles(directory=str(settings.figures_dir)), name="figures")
 
     def base_context(request: Request, active: str) -> Dict[str, object]:
-        """Shared template context: navigation state and model identity."""
-        model_info: Optional[Dict[str, object]] = None
-        if classifier.is_loaded:
-            try:
-                model_info = classifier.model_info()
-            except Exception:  # pragma: no cover - defensive
-                model_info = None
+        """Shared template context: navigation state and load errors."""
         return {
             "request": request,
             "active": active,
-            "model_info": model_info,
             "load_error": classifier.load_error,
-            "version": __version__,
         }
 
-    async def predict_from_upload(upload: UploadFile, want_thumbnail: bool) -> Dict[str, object]:
-        """Decode an upload, classify it and shape the response payload."""
+    async def predict_from_upload(
+        upload: UploadFile, want_thumbnail: bool
+    ) -> Tuple[Dict[str, object], Image.Image]:
+        """Decode an upload, classify it and return the payload with the image."""
         data = await upload.read(settings.max_upload_bytes + 1)
-        image = _decode_image(data, settings, upload.filename or "frame")
+        image = _decode_image(data, settings)
         prediction = await run_in_threadpool(classifier.predict, image)
         thumbnail = _thumbnail_data_url(image, settings) if want_thumbnail else None
-        return classifier.describe_prediction(prediction, upload.filename or "frame", image, thumbnail)
+        payload = classifier.describe_prediction(prediction, upload.filename or "frame", image, thumbnail)
+        return payload, image
+
+    async def regions_for(image: Image.Image, max_tiles: int = 36) -> Dict[str, object]:
+        """Run the tiled analysis and attach the annotated overlay."""
+        tiled, overlay = await run_in_threadpool(classifier.analyze_regions, image, 0.34, 0.25, 0.60, max_tiles)
+        regions = classifier.describe_regions(tiled)
+        regions["annotated"] = _image_data_url(overlay)
+        return regions
 
     # -- screens -----------------------------------------------------------
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     async def demo_page(request: Request) -> HTMLResponse:
         """Upload screen."""
         context = base_context(request, "demo")
-        context.update({"result": None, "error": None})
+        context.update({"result": None, "regions": None, "error": None})
         return templates.TemplateResponse(request, "demo.html", context)
 
     @app.get("/live", response_class=HTMLResponse, include_in_schema=False)
     async def live_page(request: Request) -> HTMLResponse:
         """Live camera screen."""
         context = base_context(request, "live")
-        names = classifier.class_names() if classifier.is_loaded else tuple(presentation.CLASS_LABELS_AR)
+        names = classifier.class_names() if classifier.is_loaded else tuple(presentation.CLASS_LABELS)
         context["classes"] = [(name, presentation.class_label(name)) for name in names]
         return templates.TemplateResponse(request, "live.html", context)
 
     @app.get("/results", response_class=HTMLResponse, include_in_schema=False)
     async def results_page(request: Request) -> HTMLResponse:
-        """Results screen built from the notebook reports."""
+        """Results screen built from the pipeline reports."""
         context = base_context(request, "results")
         bundle = await run_in_threadpool(reports.load)
         context.update(
@@ -182,16 +190,17 @@ def create_app(settings: Optional[DashboardSettings] = None) -> FastAPI:
         )
         return templates.TemplateResponse(request, "results.html", context)
 
-    # -- upload without JavaScript (progressive enhancement) ---------------
+    # -- upload without JavaScript -----------------------------------------
     @app.post("/predict", response_class=HTMLResponse, include_in_schema=False)
     async def predict_form(request: Request, file: UploadFile = File(...)) -> HTMLResponse:
         """Classify an upload and render the result inside the page."""
         context = base_context(request, "demo")
         try:
-            payload = await predict_from_upload(file, want_thumbnail=True)
-            context.update({"result": payload, "error": None})
+            payload, image = await predict_from_upload(file, want_thumbnail=True)
+            regions = await regions_for(image)
+            context.update({"result": payload, "regions": regions, "error": None})
         except ImageInputError as error:
-            context.update({"result": None, "error": str(error)})
+            context.update({"result": None, "regions": None, "error": str(error)})
         return templates.TemplateResponse(request, "demo.html", context)
 
     # -- JSON API used by both screens -------------------------------------
@@ -199,33 +208,59 @@ def create_app(settings: Optional[DashboardSettings] = None) -> FastAPI:
         "/api/predict",
         response_model=PredictionResponse,
         responses={400: {"model": ErrorResponse}},
-        summary="صنّف صورة واحدة",
+        summary="Classify one image",
     )
     async def predict_api(
-        file: UploadFile = File(..., description="صورة JPG/PNG/WEBP"),
-        thumbnail: bool = Form(True, description="إرجاع معاينة صغيرة مع النتيجة"),
+        file: UploadFile = File(..., description="JPEG, PNG or WebP image"),
+        thumbnail: bool = Form(True, description="Include a small preview in the response"),
     ) -> JSONResponse:
-        """Classify one image and return the class with all probabilities.
-
-        Used by the upload screen (with a preview) and by the live-camera
-        screen (``thumbnail=false``, several frames per second).
-        """
+        """Classify one image and return the class with all probabilities."""
         try:
-            payload = await predict_from_upload(file, want_thumbnail=thumbnail)
+            payload, _ = await predict_from_upload(file, want_thumbnail=thumbnail)
         except ImageInputError as error:
             return JSONResponse(status_code=400, content={"detail": str(error)})
         return JSONResponse(content=payload)
 
-    @app.get("/api/health", summary="حالة اللوحة والموديل")
+    @app.post("/api/analyze", summary="Tiled region analysis of one image")
+    async def analyze_api(
+        file: UploadFile = File(..., description="JPEG, PNG or WebP image"),
+        max_tiles: int = Form(36, description="Upper bound on the number of tiles"),
+        tile_fraction: float = Form(0.34, description="Tile side as a fraction of the shorter side"),
+        overlap: float = Form(0.25, description="Fraction shared by neighbouring tiles"),
+        threshold: float = Form(0.60, description="Minimum probability for a tile to be reported"),
+        include_overlay: bool = Form(True, description="Include the annotated image in the response"),
+    ) -> JSONResponse:
+        """Classify overlapping tiles and report the confident regions."""
+        try:
+            data = await file.read(settings.max_upload_bytes + 1)
+            image = _decode_image(data, settings)
+            tiled, overlay = await run_in_threadpool(
+                classifier.analyze_regions,
+                image,
+                max(0.15, min(tile_fraction, 1.0)),
+                max(0.0, min(overlap, 0.8)),
+                max(0.3, min(threshold, 0.99)),
+                max(1, min(max_tiles, 64)),
+            )
+        except ImageInputError as error:
+            return JSONResponse(status_code=400, content={"detail": str(error)})
+        payload = classifier.describe_regions(tiled)
+        payload["model"] = {
+            "name": str(classifier.model_info()["name"]),
+            "image_size": int(classifier.model_info()["image_size"]),  # type: ignore[arg-type]
+        }
+        payload["image"] = {"filename": file.filename or "frame", "width": image.width, "height": image.height}
+        if include_overlay:
+            payload["annotated"] = _image_data_url(overlay)
+        return JSONResponse(content=payload)
+
+    @app.get("/api/health", summary="Model and server status")
     async def health() -> Dict[str, object]:
-        """Report whether the model is loaded and which artefacts are missing."""
+        """Report whether the model is loaded."""
         return {
             "status": "ok" if classifier.is_loaded else "degraded",
-            "version": __version__,
             "model_loaded": classifier.is_loaded,
-            "load_error": classifier.load_error,
-            "checkpoint": str(settings.checkpoint),
-            "missing_artifacts": settings.missing_artifacts(),
+            "error": classifier.load_error,
         }
 
     return app

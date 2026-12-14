@@ -89,7 +89,7 @@ aqua-vance-waste-classifier/
 │   ├── inference.py              صورة → صنف + احتمالات
 │   ├── plots.py                  كل الرسومات
 │   └── utils.py                  seed، device، توقيت، JSON
-├── app/                          لوحة التحكم المحلية (FastAPI + Jinja + CSS/JS جوه static)
+├── app/                          local dashboard (FastAPI + Jinja + bundled CSS/JS)
 │   ├── main.py                   الراوتس والشاشات التلاتة + /api/predict
 │   ├── settings.py               المسارات والحدود (typed)
 │   ├── presentation.py           كل النصوص العربية وأسماء الرسومات
@@ -153,29 +153,67 @@ data/custom/other/
 rm -rf artifacts/*.pt artifacts/*.json
 ```
 
-## 10. لوحة التحكم المحلية (Dashboard)
+## 10. Local dashboard
 
-لوحة ويب محلية بتفتح في المتصفح، بتشتغل من غير إنترنت، وبتستخدم نفس الـ checkpoint ونفس كود `src/aquavance` — مفيش أي إعادة تدريب.
+A local web application that opens in the browser, runs without a network
+connection, and reuses the trained checkpoint and the code in `src/aquavance`.
+It never retrains anything.
 
 ```bash
 pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
 python run_dashboard.py
 ```
 
-التيرمنال بيطبع العنوان: **http://127.0.0.1:8000** — افتحه في المتصفح. للإيقاف `Ctrl+C`.
+The terminal prints the address: **http://127.0.0.1:8000**. Stop with `Ctrl+C`.
 
-| الشاشة | الرابط | بتعمل إيه |
+| Screen | Path | What it does |
 |---|---|---|
-| صورة | `/` | ترفع صورة أو تسحبها بالماوس، وترجع الصنف + احتمالية كل صنف + درجة الثقة + زمن الاستدلال |
-| كاميرا مباشرة | `/live` | تفتح الكاميرا من المتصفح، تقصّ المربع اللي في نص الشاشة، وتبعت الفريم للموديل 3–5 مرات في الثانية |
-| النتائج | `/results` | مقارنة الموديلات، مصفوفة الالتباس لكل موديل، precision/recall/F1، منحنيات التدريب، تقسيم الداتا، ورسومات الـ EDA |
+| Upload | `/` | Drop or choose an image; returns the predicted class, the probability of every class, and a tiled region analysis |
+| Live camera | `/live` | Opens the webcam, classifies the centre region several times per second, and paints the tiled regions over the video |
+| Results | `/results` | Model comparison, confusion matrices, per-class precision/recall/F1, dataset split, source-class mapping, training curves, limitations |
 
-- **البورت:** `python run_dashboard.py --port 8080` (وبيطبع اللينك الجديد).
-- **التوثيق التفاعلي:** `/api/docs` — نفس الـ API اللي الشاشات بتستخدمه.
-- **مفيش أي حاجة من الإنترنت:** الخط (Noto Sans Arabic) والـ CSS والـ JS كلهم في `app/static/`، والـ PNG بتاعت التقارير بتتقدم من نفس السيرفر.
-- **التحميل:** الموديل بيتحمّل مرة واحدة عند التشغيل (ثواني)، بعدها الاستدلال 7–10 ms للصورة على CPU لابتوب. الكاميرا المباشرة بتقصّر المعدل لو الجهاز بطيء بدل ما تتراكم الفريمات.
-- **الكاميرا محتاجة `localhost` أو HTTPS** — ده شرط المتصفح نفسه، مش إعداد في اللوحة.
-- **الموديل مصنّف مش كاشف:** في وضع الكاميرا بيقول نوع اللي جوه المربع الأوسط، ومش بيرسم بوكس حوالين كل جسم. الشاشة مكتوب فيها ده بالنص.
-- **فرق بسيط في الرقم:** التقرير (81.5%) اتحسب على كاش 192px (تحجيم مرتين + JPEG)، واللوحة بتغذّي الصورة الأصلية مرة واحدة. نفس الموديل على نفس الـ 713 صورة من مسار اللوحة بيطلع 82.2%. نفس الأوزان، اختلاف إعادة تحجيم بس، ومسار اللوحة أقرب لصور الكاميرا الحقيقية.
+- **Port:** `python run_dashboard.py --port 8080`. **API docs:** `/api/docs`.
+- **Tiled region analysis.** The classifier labels one crop at a time; tiling
+  slides overlapping windows over the frame and reports each confident region
+  with its probability (`POST /api/analyze`). It is a classifier applied to
+  crops, not an object detector: it cannot separate two touching objects inside
+  one tile, find objects smaller than a tile, or recover an object split across
+  a tile edge.
+- **No network at runtime.** The Inter font, the CSS and the JavaScript are all
+  in `app/static/`; the report figures are served by the same process.
+- **Camera requirement.** `getUserMedia` needs `localhost` or HTTPS. That is a
+  browser rule, not a setting in the dashboard.
+- **Model loading.** The checkpoint loads once at start-up; inference is about
+  7-10 ms per image on a laptop CPU. The live screen lowers its rate instead of
+  queueing frames when the CPU is busy.
+- **Generated files.** `artifacts/splits.csv` and the image cache are produced
+  per machine by `scripts/prepare_data.py` and are not committed; the served
+  checkpoint is committed so a fresh clone runs without retraining.
+- **Domain gap.** The dashboard reports the model as trained: landfill
+  photographs. On 23 openly licensed images of plastic waste floating on water,
+  the current model calls plastic 1 out of 23 times (4.3%). See
+  `data/water/README.md`. Boat-camera frames in `data/custom/` are what close
+  that gap.
 
-هيكل الطبقات: الويب (`app/main.py`) بيتكلم مع `app/services/` بس، والـ services بتستخدم `aquavance.inference` الموجود أصلاً — يعني نفس المعالجة اللي النوتبوك بيستخدمها، مش نسخة تانية.
+### Domain gap: what the numbers say
+
+The checkpoint is trained on landfill photographs, so it does not transfer to
+waste floating on water:
+
+| evaluation set | plastic recall |
+|---|---|
+| RealWaste test split (landfill) | 81.5% accuracy, macro-F1 0.785 |
+| 23 curated open water-surface images (plastic-dominated) | 1/23 = 4.3% |
+| after adapting on 19 open water frames, held out on 11 frames from other rivers | 2/11 = 18.2% |
+
+The adaptation step is `scripts/finetune_water.py` (last three blocks plus the
+head, replay from the landfill training split; landfill accuracy stays at
+81.9-82.0%, so nothing is forgotten). The 11-image caveat matters: one image is
+worth 9 points, and three epochs reach the same result as ten, so the water
+column is a direction, not a measurement. The same script runs unchanged on
+boat-camera frames once `data/water/train/<class>/` holds real captures; that is
+the only way to turn these numbers into a claim about the boat.
+
+Architecture: the web layer (`app/main.py`) talks only to `app/services/`, and
+the services call the existing `aquavance.inference` and `aquavance.tiling`
+modules, so preprocessing and tiling are defined once.

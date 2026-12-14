@@ -1,40 +1,40 @@
 {% extends "base.html" %}
-{% block title %}كاميرا مباشرة{% endblock %}
+{% block title %}Live camera{% endblock %}
 
 {% block content %}
 <section class="page-head">
-  <p class="eyebrow">كاميرا مباشرة</p>
-  <h1>صنّف من الكاميرا</h1>
-  <p class="lede">الكاميرا بتشتغل جوه المتصفح. الفريم بيتقصّ على المربع اللي في النص وبيتبعت للموديل 3–5 مرات في الثانية، والنتيجة بتتحدّث جنب الفيديو.</p>
+  <h1>Live camera</h1>
+  <p class="lede">Classify the centre region of the camera feed.</p>
 </section>
 
 <div class="live-grid">
   <section class="card live-stage">
     <div class="stage" data-stage>
       <video data-video playsinline muted autoplay></video>
+      <canvas class="stage-overlay" data-overlay></canvas>
       <div class="target" data-target aria-hidden="true"></div>
-      <div class="stage-message" data-stage-message>الكاميرا مقفولة — اضغط «تشغيل الكاميرا»</div>
+      <div class="stage-message" data-stage-message>Camera off</div>
     </div>
     <div class="live-controls">
-      <button type="button" class="btn btn-primary" data-start>تشغيل الكاميرا</button>
-      <button type="button" class="btn btn-ghost" data-stop hidden>إيقاف</button>
+      <button type="button" class="btn btn-primary" data-start>Start camera</button>
+      <button type="button" class="btn btn-ghost" data-stop hidden>Stop</button>
       <label class="select">
-        معدل التصنيف
+        Rate
         <select data-fps>
-          <option value="3">3 إطار/ثانية</option>
-          <option value="4" selected>4 إطار/ثانية</option>
-          <option value="5">5 إطار/ثانية</option>
+          <option value="3">3 frames/s</option>
+          <option value="4" selected>4 frames/s</option>
+          <option value="5">5 frames/s</option>
         </select>
       </label>
     </div>
   </section>
 
   <aside class="card live-readout">
-    <p class="kicker">قراءة الموديل</p>
+    <p class="kicker">Prediction</p>
     <p class="live-label is-idle" data-live-label>—</p>
     <div class="live-conf">
       <span data-live-conf>—</span>
-      <span class="live-conf-caption">درجة الثقة</span>
+      <span class="live-conf-caption">confidence</span>
     </div>
 
     <div class="bars" data-live-bars>
@@ -47,16 +47,18 @@
       {% endfor %}
     </div>
 
-    <dl class="stat-list">
-      <div><dt>زمن الاستدلال</dt><dd data-live-latency dir="ltr">—</dd></div>
-      <div><dt>إطارات اتصنّفت</dt><dd data-live-frames>0</dd></div>
-      <div><dt>حالة الاتصال</dt><dd data-live-status>مقفول</dd></div>
-    </dl>
+    <div class="region-mini">
+      <p class="kicker">Confident regions</p>
+      <ul class="region-list" data-live-regions>
+        <li class="muted">No regions yet</li>
+      </ul>
+    </div>
 
-    <p class="note">
-      الموديل <b>مصنّف</b> مش كاشف: بيقول نوع المخلف اللي جوه المربع الأوسط، ومش بيرسم بوكس حوالين كل جسم.
-      خلّي الجسم اللي عايز تصنّفه جوه المربع، وبعّد الكاميرا شوية لو النتيجة بتتغير بسرعة.
-    </p>
+    <dl class="stat-list">
+      <div><dt>Inference time</dt><dd data-live-latency dir="ltr">—</dd></div>
+      <div><dt>Frames classified</dt><dd data-live-frames>0</dd></div>
+      <div><dt>Status</dt><dd data-live-status>Idle</dd></div>
+    </dl>
   </aside>
 </div>
 {% endblock %}

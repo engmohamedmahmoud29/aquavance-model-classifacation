@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,10 +11,10 @@
 <body>
   <header class="site-header">
     <div class="wrap header-inner">
-      <nav class="tabs" aria-label="أقسام اللوحة">
-        <a href="/" class="{% if active == 'demo' %}is-active{% endif %}">صورة</a>
-        <a href="/live" class="{% if active == 'live' %}is-active{% endif %}">كاميرا مباشرة</a>
-        <a href="/results" class="{% if active == 'results' %}is-active{% endif %}">النتائج</a>
+      <nav class="tabs" aria-label="Sections">
+        <a href="/" class="{% if active == 'demo' %}is-active{% endif %}">Upload</a>
+        <a href="/live" class="{% if active == 'live' %}is-active{% endif %}">Live camera</a>
+        <a href="/results" class="{% if active == 'results' %}is-active{% endif %}">Results</a>
       </nav>
     </div>
   </header>
@@ -25,10 +25,7 @@
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <span><b>الموديل:</b> {% if model_info %}{{ model_info.name_ar }} — {{ model_info.image_size }}px{% else %}مش محمّل{% endif %}</span>
-      <span><b>الملف:</b> artifacts/transfer_finetune_best.pt</span>
-      <span><b>الداتا:</b> RealWaste — <a href="https://archive.ics.uci.edu/dataset/908/realwaste" target="_blank" rel="noreferrer">UCI ML Repository</a> (CC BY-NC-SA 4.0)</span>
-      <span>الإصدار {{ version }}</span>
+      Dataset: RealWaste, UCI Machine Learning Repository — CC BY-NC-SA 4.0
     </div>
   </footer>
   {% block scripts %}{% endblock %}

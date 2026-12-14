@@ -2,10 +2,16 @@
 data/raw/
 data/cache_192/
 data/custom/
+data/water/train/
+data/water/eval/
 data/*.zip
 
-# Model artefacts
-artifacts/
+# Model artefacts. The checkpoint the dashboard serves is committed so a fresh
+# clone can run without retraining; everything else here is regenerated.
+artifacts/*
+!artifacts/transfer_finetune_best.pt
+!artifacts/transfer_finetune_best_metrics.json
+!artifacts/water_finetune_exploratory.pt
 
 # Python
 __pycache__/

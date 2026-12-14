@@ -1,0 +1,36 @@
+{# Tiled region analysis: annotated overlay plus a per-class summary. #}
+<article class="card regions-card" data-regions>
+  <div class="card-head">
+    <h2>Region analysis</h2>
+    <span class="hint">{{ regions.summary.confident_tiles }} of {{ regions.summary.total_tiles }} regions above {{ regions.summary.threshold|percent(0) }} · {{ '%.0f'|format(regions.inference_ms) }} ms</span>
+  </div>
+
+  <figure class="overlay-figure">
+    <img src="{{ regions.annotated }}" alt="Region analysis overlay">
+  </figure>
+
+  <p class="region-dominant">
+    Dominant material:
+    <strong>{{ regions.summary.dominant_display }}</strong>
+    {% if regions.summary.dominant != 'uncertain' %}
+    <span class="muted">({{ regions.summary.confident_tiles }} confident regions, mean {{ regions.summary.dominant_confidence|percent }})</span>
+    {% else %}
+    <span class="muted">(no region cleared the threshold)</span>
+    {% endif %}
+  </p>
+
+  <table class="data">
+    <thead>
+      <tr><th>Class</th><th class="num">Regions</th><th class="num">Mean confidence</th></tr>
+    </thead>
+    <tbody>
+      {% for row in regions.summary.counts %}
+      <tr>
+        <td><span class="model-name">{{ row.label }}</span></td>
+        <td class="num">{{ row.regions }}</td>
+        <td class="num">{{ row.mean_confidence|percent }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</article>

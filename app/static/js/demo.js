@@ -21,7 +21,7 @@
 
   function setBusy(busy) {
     submit.disabled = busy;
-    submit.textContent = busy ? "بيحلّل..." : "حلّل الصورة";
+    submit.textContent = busy ? "Classifying…" : "Classify image";
     dropzone.style.pointerEvents = busy ? "none" : "";
   }
 
@@ -31,7 +31,7 @@
     objectUrl = URL.createObjectURL(file);
     previewImg.src = objectUrl;
     previewName.textContent = file.name;
-    previewSize.textContent = `${Math.max(1, Math.round(file.size / 1024))} كيلو بايت`;
+    previewSize.textContent = `${Math.max(1, Math.round(file.size / 1024))} KB`;
     preview.hidden = false;
     submit.disabled = false;
     resetButton.hidden = false;
@@ -98,7 +98,7 @@
     } catch (error) {
       if (slot) {
         slot.innerHTML =
-          '<div class="alert" role="alert">مش قادر أوصل للسيرفر. اتأكد إن اللوحة شغالة وجرّب تاني.</div>';
+          '<div class="alert" role="alert">Could not reach the server. Check that it is running and try again.</div>';
       }
     } finally {
       setBusy(false);

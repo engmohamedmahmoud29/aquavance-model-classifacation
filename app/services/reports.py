@@ -32,7 +32,7 @@ class PerClassScore:
     """Precision / recall / F1 for one class on the test set."""
 
     name: str
-    label_ar: str
+    label: str
     precision: float
     recall: float
     f1: float
@@ -44,7 +44,7 @@ class ModelReport:
     """Every test-set number of one model."""
 
     name: str
-    label_ar: str
+    label: str
     accuracy: float
     macro_f1: float
     weighted_f1: float
@@ -64,7 +64,7 @@ class ComparisonRow:
     """One row of the model comparison table."""
 
     name: str
-    label_ar: str
+    label: str
     params: int
     train_seconds: float
     inference_ms: float
@@ -102,8 +102,8 @@ class ResolvedFigure:
     """A figure that exists on disk, with the URL the page loads."""
 
     filename: str
-    title_ar: str
-    note_ar: str
+    title: str
+    note: str
     url: str
 
 
@@ -111,8 +111,8 @@ class ResolvedFigure:
 class ResolvedGroup:
     """A results-screen section whose figures exist on disk."""
 
-    title_ar: str
-    note_ar: str
+    title: str
+    note: str
     figures: Tuple[ResolvedFigure, ...]
 
 
@@ -143,7 +143,7 @@ def _read_metrics(path: Path) -> Dict[str, ModelReport]:
         per_class = tuple(
             PerClassScore(
                 name=class_name,
-                label_ar=class_label(class_name),
+                label=class_label(class_name),
                 precision=float(values.get("precision", 0.0)),
                 recall=float(values.get("recall", 0.0)),
                 f1=float(values.get("f1", 0.0)),
@@ -153,7 +153,7 @@ def _read_metrics(path: Path) -> Dict[str, ModelReport]:
         )
         models[name] = ModelReport(
             name=name,
-            label_ar=model_label(name),
+            label=model_label(name),
             accuracy=float(metrics.get("accuracy", 0.0)),
             macro_f1=float(metrics.get("macro_f1", 0.0)),
             weighted_f1=float(metrics.get("weighted_f1", 0.0)),
@@ -189,7 +189,7 @@ def _read_comparison(path: Path, models: Dict[str, ModelReport]) -> Tuple[Compar
         parsed.append(
             ComparisonRow(
                 name=name,
-                label_ar=model_label(name),
+                label=model_label(name),
                 params=int(float(row["params"])),
                 train_seconds=float(row["train_seconds"]),
                 inference_ms=float(row["inference_ms_per_image"]),
@@ -239,6 +239,19 @@ def _read_splits(path: Path) -> DatasetSummary:
     )
 
 
+def _empty_summary() -> DatasetSummary:
+    """Placeholder dataset summary for a clone without ``artifacts/splits.csv``."""
+    return DatasetSummary(
+        total=0,
+        splits=(),
+        classes=(),
+        counts={},
+        split_totals={},
+        class_totals={},
+        sources=(),
+    )
+
+
 def _resolve_figures(figures_dir: Path) -> Tuple[ResolvedGroup, ...]:
     """Keep only the figures that exist, so a partial run never shows a broken image."""
     groups: List[ResolvedGroup] = []
@@ -246,15 +259,15 @@ def _resolve_figures(figures_dir: Path) -> Tuple[ResolvedGroup, ...]:
         present = tuple(
             ResolvedFigure(
                 filename=figure.filename,
-                title_ar=figure.title_ar,
-                note_ar=figure.note_ar,
+                title=figure.title,
+                note=figure.note,
                 url=f"/figures/{figure.filename}",
             )
             for figure in group.figures
             if (figures_dir / figure.filename).exists()
         )
         if present:
-            groups.append(ResolvedGroup(title_ar=group.title_ar, note_ar=group.note_ar, figures=present))
+            groups.append(ResolvedGroup(title=group.title, note=group.note, figures=present))
     return tuple(groups)
 
 
@@ -299,7 +312,9 @@ class ReportsService:
 
         models = _read_metrics(metrics_path)
         comparison = _read_comparison(comparison_path, models)
-        dataset = _read_splits(splits_path)
+        # splits.csv is generated per machine and is not committed; a fresh
+        # clone still renders the results screen, just without the split table.
+        dataset = _read_splits(splits_path) if splits_path.exists() else _empty_summary()
         best_model = comparison[0].name if comparison else next(iter(models), "")
         generated_at = metrics_path.stat().st_mtime
 
