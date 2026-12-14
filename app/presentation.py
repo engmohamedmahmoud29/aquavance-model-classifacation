@@ -15,6 +15,8 @@ CLASS_LABELS: Dict[str, str] = {
     "plastic": "Plastic",
     "paper": "Paper",
     "other": "Other",
+    "nothing": "Nothing here",
+    "uncertain": "Uncertain",
 }
 
 #: Display names of the three compared models.

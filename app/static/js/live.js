@@ -24,7 +24,7 @@
   const overlay = document.querySelector("[data-overlay]");
   const regionList = document.querySelector("[data-live-regions]");
 
-  const COLORS = { plastic: "#d8202c", paper: "#1f6feb", other: "#8a6413" };
+  const COLORS = { plastic: "#d8202c", paper: "#1f6feb", other: "#8a6413", nothing: "#6e747c" };
   const REGION_EVERY = 3;    // run the tiled pass on every third tick
   const CROP_RATIO = 0.56;   // matches the on-screen target square
   const CROP_PIXELS = 320;   // what the model receives
@@ -163,7 +163,7 @@
     const offsetY = (rect.height - frameHeight * scale) / 2;
 
     regions.forEach((region) => {
-      if (!region.confident) return;
+      if (!region.confident || region.empty) return;
       const [x1, y1, x2, y2] = region.box;
       const left = x1 * scale + offsetX;
       const top = y1 * scale + offsetY;
@@ -187,9 +187,9 @@
 
   function renderRegions(payload) {
     if (!regionList) return;
-    const confident = payload.regions.filter((region) => region.confident).slice(0, 5);
+    const confident = payload.regions.filter((region) => region.confident && !region.empty).slice(0, 5);
     if (!confident.length) {
-      regionList.innerHTML = '<li class="muted">No region above threshold</li>';
+      regionList.innerHTML = '<li class="muted">Nothing here - no material region above threshold</li>';
       return;
     }
     regionList.innerHTML = "";

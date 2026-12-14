@@ -225,8 +225,8 @@ def create_app(settings: Optional[DashboardSettings] = None) -> FastAPI:
     async def analyze_api(
         file: UploadFile = File(..., description="JPEG, PNG or WebP image"),
         max_tiles: int = Form(36, description="Upper bound on the number of tiles"),
-        tile_fraction: float = Form(0.34, description="Tile side as a fraction of the shorter side"),
-        overlap: float = Form(0.25, description="Fraction shared by neighbouring tiles"),
+        tile_fraction: float = Form(0.5, description="Tile side as a fraction of the shorter side"),
+        overlap: float = Form(0.2, description="Fraction shared by neighbouring tiles"),
         threshold: float = Form(0.60, description="Minimum probability for a tile to be reported"),
         include_overlay: bool = Form(True, description="Include the annotated image in the response"),
     ) -> JSONResponse:

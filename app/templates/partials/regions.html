@@ -2,7 +2,7 @@
 <article class="card regions-card" data-regions>
   <div class="card-head">
     <h2>Region analysis</h2>
-    <span class="hint">{{ regions.summary.confident_tiles }} of {{ regions.summary.total_tiles }} regions above {{ regions.summary.threshold|percent(0) }} · {{ '%.0f'|format(regions.inference_ms) }} ms</span>
+    <span class="hint">{{ regions.summary.material_regions }} material region{% if regions.summary.material_regions != 1 %}s{% endif %} · {{ regions.summary.empty_tiles }} of {{ regions.summary.total_tiles }} tiles empty · {{ '%.0f'|format(regions.inference_ms) }} ms</span>
   </div>
 
   <figure class="overlay-figure">
@@ -12,8 +12,10 @@
   <p class="region-dominant">
     Dominant material:
     <strong>{{ regions.summary.dominant_display }}</strong>
-    {% if regions.summary.dominant != 'uncertain' %}
-    <span class="muted">({{ regions.summary.confident_tiles }} confident regions, mean {{ regions.summary.dominant_confidence|percent }})</span>
+    {% if regions.summary.dominant == 'nothing' %}
+    <span class="muted">(no waste in this frame: {{ regions.summary.empty_regions }} empty region{% if regions.summary.empty_regions != 1 %}s{% endif %})</span>
+    {% elif regions.summary.dominant != 'uncertain' %}
+    <span class="muted">({{ regions.summary.material_regions }} material regions, mean {{ regions.summary.dominant_confidence|percent }})</span>
     {% else %}
     <span class="muted">(no region cleared the threshold)</span>
     {% endif %}

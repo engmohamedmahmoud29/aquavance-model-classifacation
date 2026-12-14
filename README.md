@@ -174,11 +174,20 @@ The terminal prints the address: **http://127.0.0.1:8000**. Stop with `Ctrl+C`.
 
 - **Port:** `python run_dashboard.py --port 8080`. **API docs:** `/api/docs`.
 - **Tiled region analysis.** The classifier labels one crop at a time; tiling
-  slides overlapping windows over the frame and reports each confident region
-  with its probability (`POST /api/analyze`). It is a classifier applied to
-  crops, not an object detector: it cannot separate two touching objects inside
-  one tile, find objects smaller than a tile, or recover an object split across
-  a tile edge.
+  slides half-frame windows over the frame (`POST /api/analyze`). Neighbouring
+  tiles with the same label are merged into one region, and each region gets a
+  single label placed so it never covers another one. It is a classifier
+  applied to crops, not an object detector: it cannot separate two touching
+  objects inside one tile, find objects smaller than a tile, or recover an
+  object split across a tile edge.
+- **Nothing here.** A tile with almost no edges (open water, sky, plain
+  ground) is not sent to the model at all; it is reported as *nothing here*.
+  The test is the share of pixels whose gradient is below 3/255, measured on
+  the tile itself (`aquavance.tiling.flat_fraction`), not a learned class. It
+  removes the labels that used to appear on flat, empty water and sky. It
+  cannot remove one from a surface that genuinely has texture: a concrete wall,
+  rippled water, a cloudy sky and a field of bottles all pass the gate and are
+  then classified, and the checkpoint is wrong on all four.
 - **No network at runtime.** The Inter font, the CSS and the JavaScript are all
   in `app/static/`; the report figures are served by the same process.
 - **Camera requirement.** `getUserMedia` needs `localhost` or HTTPS. That is a
@@ -217,3 +226,40 @@ the only way to turn these numbers into a claim about the boat.
 Architecture: the web layer (`app/main.py`) talks only to `app/services/`, and
 the services call the existing `aquavance.inference` and `aquavance.tiling`
 modules, so preprocessing and tiling are defined once.
+
+### Region analysis on real photographs (2026-12-14)
+
+The upload screen was labelling empty water, sky and concrete as a material,
+and printing one label per tile on top of its neighbours. Both are fixed, and
+the numbers below are what the fixed pipeline does on the twelve openly
+licensed water-surface photographs that are not in any training split.
+
+| check | before | after |
+|---|---|---|
+| labels on flat tiles (open water, sky) | a material on 44% of them | 0: the emptiness gate reports *nothing here* |
+| labels on textured background (concrete, rippled water, cloudy sky) | a material | still a material - see the limits below |
+| labels overlapping each other | common (one per tile) | one label per merged region, never overlapping |
+| tiles per frame | 6x4 = 24 small tiles | 4x3 = 12 half-frame tiles |
+| plastic tiles on 12 water photographs | 17/248 tiles, plastic dominant on 1 of 12 frames | 6/144 tiles, plastic dominant on 1 of 12 frames |
+
+Class meaning, for the dashboard screens: *plastic* is plastic bottles,
+*paper* is cartons and cardboard, *other* is an object the model cannot place,
+and *nothing here* means the tile held no object at all.
+
+What is **not** fixed, and no amount of tiling or thresholds fixes: the
+checkpoint does not recognise bottles lying on water. On those twelve frames it
+calls the bottle fields *paper* or *other*. The same failure appears at three
+crop scales (full frame, half, quarter: plastic wins on 1/12, 0/12, 1/12
+frames), so it is not a tile-size problem, and a stock COCO bottle detector
+finds no bottles in these wide river shots either. The cause is the training
+domain: RealWaste is single objects photographed on a landfill floor. Fixing it
+needs frames from the boat camera, not tuning:
+
+- 50-100 frames per class (plastic bottles, cartons/cardboard, other objects)
+  taken with the actual camera at the actual height and angle, plus 50 empty
+  water frames;
+- `scripts/finetune_water.py` already fine-tunes the checkpoint on such frames
+  and keeps the landfill accuracy;
+- for scattered bottles specifically, a bottle detector trained on bounding
+  boxes (a few hundred annotated frames) is the right tool, because the object
+  is smaller than any sensible tile.

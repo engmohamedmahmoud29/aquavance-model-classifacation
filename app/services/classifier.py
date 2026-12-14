@@ -129,8 +129,8 @@ class ClassifierService:
     def analyze_regions(
         self,
         image: Image.Image,
-        tile_fraction: float = 0.34,
-        overlap: float = 0.25,
+        tile_fraction: float = 0.5,
+        overlap: float = 0.2,
         threshold: float = 0.60,
         max_tiles: int = 36,
     ) -> Tuple[TiledPrediction, Image.Image]:
@@ -152,28 +152,35 @@ class ClassifierService:
                 max_tiles=max_tiles,
                 device=torch.device("cpu"),
             )
-        overlay = render_overlay(image, tiled, label_text={k: class_label(k) for k in tiled.tiles[0].probabilities} if tiled.tiles else None)
+        overlay = render_overlay(
+            image,
+            tiled,
+            label_text={name: class_label(name) for name in ("plastic", "paper", "other", "nothing", "uncertain")},
+        )
         return tiled, overlay
 
     def describe_regions(self, tiled: TiledPrediction) -> Dict[str, object]:
         """Shape a tiled prediction into the JSON/template contract."""
         summary = tiled.summary
         ordered_classes = sorted(
-            {tile.label for tile in tiled.tiles},
+            summary.counts,
             key=lambda name: summary.counts.get(name, 0),
             reverse=True,
         )
         regions = [
             {
-                "index": tile.index,
-                "box": list(tile.box),
-                "label": tile.label,
-                "label_display": class_label(tile.label),
-                "confidence": tile.confidence,
-                "confident": tile.confidence >= tiled.threshold,
+                "index": region.index,
+                "box": list(region.box),
+                "label": region.label,
+                "label_display": class_label(region.label),
+                "confidence": region.confidence,
+                "tile_count": region.tile_count,
+                "confident": (not region.empty) and region.label != "uncertain",
+                "empty": region.empty,
             }
-            for tile in sorted(tiled.tiles, key=lambda item: item.confidence, reverse=True)
+            for region in sorted(tiled.regions, key=lambda item: (item.empty, -item.confidence))
         ]
+        material_regions = [region for region in tiled.regions if not region.empty and region.label != "uncertain"]
         return {
             "summary": {
                 "dominant": summary.dominant,
@@ -181,6 +188,9 @@ class ClassifierService:
                 "dominant_confidence": summary.dominant_confidence,
                 "confident_tiles": summary.confident_tiles,
                 "total_tiles": summary.total_tiles,
+                "empty_tiles": summary.empty_tiles,
+                "material_regions": len(material_regions),
+                "empty_regions": len([region for region in tiled.regions if region.empty]),
                 "mean_confidence": summary.mean_confidence,
                 "threshold": tiled.threshold,
                 "counts": [
