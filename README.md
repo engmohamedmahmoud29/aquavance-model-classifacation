@@ -321,7 +321,7 @@ model, and it was not shipped, because it did not beat the classifier.
 
 | on the fixed test sets | plastic scenes (70) | clean-water false positives (116) | his 12 photos |
 |---|---|---|---|
-| field model (shipped) | 46 | 38 | 7 |
+| field model (shipped) | 49 | 38 | 7 |
 | detector, conf 0.20 | 17 | 29 | 5 |
 | detector, conf 0.35 | 10 | 16 | 3 |
 | hybrid: classifier proposes, detector confirms (conf 0.20) | 10 | 8 | 2 |
@@ -330,6 +330,13 @@ The detector's one advantage is precision: the hybrid keeps 10 of the 46
 correct scenes while dropping 30 of the 38 false ones. Its cost is recall - it
 keeps only a fifth of the correct scenes - so as a product it is worse than the
 classifier alone. That is why the dashboard still serves `field_model.pt`.
+
+One correction to this table: an earlier pass recorded the field model at 46
+of 70 plastic scenes. That pass resized to 145 px before the 128 px centre crop
+where the shipped inference path (`build_eval_transform`) rounds to 146, and
+three scenes fall on different sides of the argmax between the two. The shipped
+path scores 49, which is the figure used above and in the sections below; the
+detector still loses by a wide margin either way.
 
 Why it under-performs, in one line: TACO boxes are close-up litter on land and
 streets, and on a wide river-surface frame the detector's boxes land on texture
