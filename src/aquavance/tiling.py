@@ -294,6 +294,7 @@ def merge_regions(
     grid: Tuple[int, int],
     threshold: float,
     image_size: Tuple[int, int] | None = None,
+    min_region_tiles: int = 2,
 ) -> List[Region]:
     """Join neighbouring tiles that share a label into rectangles.
 
@@ -365,11 +366,20 @@ def merge_regions(
             right = max(box[2] for box in cell_boxes)
             bottom = max(box[3] for box in cell_boxes)
             confidence = sum(tile.confidence for tile in members) / len(members)
+            final_label = label
+            if (
+                label not in (EMPTY_LABEL, UNCERTAIN_LABEL)
+                and len(members) < min_region_tiles
+            ):
+                # A single tile on its own is the shape most false labels take
+                # on a background surface, so it is not enough evidence to name
+                # a material. It is reported as uncertain instead.
+                final_label = UNCERTAIN_LABEL
             regions.append(
                 Region(
                     index=len(regions),
                     box=(left, top, right, bottom),
-                    label=label,
+                    label=final_label,
                     confidence=confidence,
                     tile_count=len(members),
                 )

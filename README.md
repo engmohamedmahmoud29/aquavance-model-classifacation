@@ -242,7 +242,13 @@ licensed water-surface photographs that are not in any training split.
 | overlapping labels and boxes | common: one label per tile, and neighbouring boxes on top of each other | regions partition the frame exactly, so no two boxes can overlap |
 | tiles per frame | 6x4 = 24 small tiles | 3x2 = 6 half-frame tiles |
 | tiles judged empty on 12 water photographs | none: every tile was classified | 22 of 72 tiles (31%) |
+| material regions across the same 12 photographs | 27 (many of them a single tile, the shape a false label takes on concrete or foliage) | 11, and a material now needs two adjacent tiles that agree |
 | plastic tiles on the same 12 photographs | 17/248 tiles, plastic dominant on 1 of 12 frames | 2/72 tiles, plastic dominant on 1 of 12 frames |
+
+A material label also needs two adjacent tiles that agree. One tile on its own
+is the shape most false labels take on a background surface - a patch of
+concrete, a tree, a ripple - so a lone tile is reported as *uncertain* rather
+than named.
 
 Class meaning, for the dashboard screens: *plastic* is plastic bottles,
 *paper* is cartons and cardboard, *other* is an object the model cannot place,
