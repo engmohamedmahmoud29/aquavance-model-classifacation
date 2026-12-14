@@ -1,0 +1,42 @@
+{# Result card shared by the server-rendered response and the JavaScript path. #}
+<article class="card result-card" data-result>
+  <header class="result-head">
+    <span class="chip chip-{{ result.confidence_level }}">{{ result.confidence_label_ar }}</span>
+    <span class="meta">{{ '%.1f'|format(result.inference_ms) }} ms للاستدلال</span>
+  </header>
+
+  <div class="result-main">
+    {% if result.image.thumbnail %}
+    <figure class="result-thumb">
+      <img src="{{ result.image.thumbnail }}" alt="الصورة اللي اتحللت">
+    </figure>
+    {% endif %}
+    <div class="result-body">
+      <p class="result-kicker">الصنف المتوقع</p>
+      <p class="result-label">
+        {{ result.label_ar }}<span class="result-label-en">{{ result.label }}</span>
+      </p>
+      <p class="result-note">{{ result.label_note_ar }}</p>
+      <div class="confidence">
+        <span class="confidence-value">{{ result.confidence|percent }}</span>
+        <span class="confidence-caption">درجة الثقة في الصنف الأعلى</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bars">
+    {% for score in result.scores %}
+    <div class="bar-row{% if score.is_top %} is-top{% endif %}">
+      <span class="bar-name">{{ score.label_ar }}</span>
+      <span class="bar-track"><span class="bar-fill" style="width: {{ score.probability|percent(2) }}"></span></span>
+      <span class="bar-value">{{ score.probability|percent }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="result-foot">
+    <span><b>الصورة:</b> {{ result.image.filename }}</span>
+    <span><b>المقاس:</b> {{ result.image.width }}×{{ result.image.height }}</span>
+    <span><b>الموديل:</b> {{ result.model.name_ar }}</span>
+  </div>
+</article>

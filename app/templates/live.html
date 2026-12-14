@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}كاميرا مباشرة{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <p class="eyebrow">كاميرا مباشرة</p>
+  <h1>صنّف من الكاميرا</h1>
+  <p class="lede">الكاميرا بتشتغل جوه المتصفح. الفريم بيتقصّ على المربع اللي في النص وبيتبعت للموديل 3–5 مرات في الثانية، والنتيجة بتتحدّث جنب الفيديو.</p>
+</section>
+
+<div class="live-grid">
+  <section class="card live-stage">
+    <div class="stage" data-stage>
+      <video data-video playsinline muted autoplay></video>
+      <div class="target" data-target aria-hidden="true"></div>
+      <div class="stage-message" data-stage-message>الكاميرا مقفولة — اضغط «تشغيل الكاميرا»</div>
+    </div>
+    <div class="live-controls">
+      <button type="button" class="btn btn-primary" data-start>تشغيل الكاميرا</button>
+      <button type="button" class="btn btn-ghost" data-stop hidden>إيقاف</button>
+      <label class="select">
+        معدل التصنيف
+        <select data-fps>
+          <option value="3">3 إطار/ثانية</option>
+          <option value="4" selected>4 إطار/ثانية</option>
+          <option value="5">5 إطار/ثانية</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <aside class="card live-readout">
+    <p class="kicker">قراءة الموديل</p>
+    <p class="live-label is-idle" data-live-label>—</p>
+    <div class="live-conf">
+      <span data-live-conf>—</span>
+      <span class="live-conf-caption">درجة الثقة</span>
+    </div>
+
+    <div class="bars" data-live-bars>
+      {% for key, label in classes %}
+      <div class="bar-row" data-bar="{{ key }}">
+        <span class="bar-name">{{ label }}</span>
+        <span class="bar-track"><span class="bar-fill" style="width: 0%"></span></span>
+        <span class="bar-value">0%</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <dl class="stat-list">
+      <div><dt>زمن الاستدلال</dt><dd data-live-latency dir="ltr">—</dd></div>
+      <div><dt>إطارات اتصنّفت</dt><dd data-live-frames>0</dd></div>
+      <div><dt>حالة الاتصال</dt><dd data-live-status>مقفول</dd></div>
+    </dl>
+
+    <p class="note">
+      الموديل <b>مصنّف</b> مش كاشف: بيقول نوع المخلف اللي جوه المربع الأوسط، ومش بيرسم بوكس حوالين كل جسم.
+      خلّي الجسم اللي عايز تصنّفه جوه المربع، وبعّد الكاميرا شوية لو النتيجة بتتغير بسرعة.
+    </p>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/live.js" defer></script>
+{% endblock %}

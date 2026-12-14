@@ -1,0 +1,28 @@
+# Core scientific stack
+torch>=2.2
+torchvision>=0.17
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+matplotlib>=3.7
+Pillow>=10.0
+PyYAML>=6.0
+
+# Notebook runtime
+jupyter>=1.0
+ipykernel>=6.25
+nbconvert>=7.0
+
+# Progress bars in the training loops
+tqdm>=4.66
+
+# Local web dashboard (app/ + run_dashboard.py).  All three are pure Python and
+# install offline-friendly; the dashboard itself never calls the network.
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
+jinja2>=3.1
+
+# CPU-only install (no GPU required). On a machine with an NVIDIA GPU drop the
+# "--extra-index-url" line below and install the default CUDA build instead:
+#   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu

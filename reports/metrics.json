@@ -1,0 +1,173 @@
+{
+  "Logistic Regression (32px)": {
+    "metrics": {
+      "support": 713,
+      "accuracy": 0.5918653576437588,
+      "macro_f1": 0.5333367923102275,
+      "weighted_f1": 0.6005447240985318,
+      "macro_precision": 0.5276478192346514,
+      "macro_recall": 0.5475490936702192,
+      "top2_accuracy": 0.8639551192145862,
+      "log_loss": 1.9871480620537196,
+      "per_class": {
+        "plastic": {
+          "precision": 0.4,
+          "recall": 0.5362318840579711,
+          "f1": 0.4582043343653251,
+          "support": 138
+        },
+        "paper": {
+          "precision": 0.436241610738255,
+          "recall": 0.4482758620689655,
+          "f1": 0.4421768707482993,
+          "support": 145
+        },
+        "other": {
+          "precision": 0.7467018469656992,
+          "recall": 0.6581395348837209,
+          "f1": 0.6996291718170581,
+          "support": 430
+        }
+      },
+      "confusion_matrix": [
+        [
+          74,
+          19,
+          45
+        ],
+        [
+          29,
+          65,
+          51
+        ],
+        [
+          82,
+          65,
+          283
+        ]
+      ],
+      "class_names": [
+        "plastic",
+        "paper",
+        "other"
+      ]
+    },
+    "params": 9219,
+    "train_seconds": 25.00849968400007,
+    "inference_ms": 0.024222590462944896
+  },
+  "CNN from scratch (64px)": {
+    "metrics": {
+      "support": 713,
+      "accuracy": 0.6690042075736325,
+      "macro_f1": 0.6468760530839911,
+      "weighted_f1": 0.6813651163102349,
+      "macro_precision": 0.6391306761485639,
+      "macro_recall": 0.6924874771916367,
+      "top2_accuracy": 0.9228611500701263,
+      "log_loss": 0.7321890899804778,
+      "per_class": {
+        "plastic": {
+          "precision": 0.44541484716157204,
+          "recall": 0.7391304347826086,
+          "f1": 0.555858310626703,
+          "support": 138
+        },
+        "paper": {
+          "precision": 0.6107784431137725,
+          "recall": 0.7034482758620689,
+          "f1": 0.6538461538461539,
+          "support": 145
+        },
+        "other": {
+          "precision": 0.861198738170347,
+          "recall": 0.6348837209302326,
+          "f1": 0.7309236947791165,
+          "support": 430
+        }
+      },
+      "confusion_matrix": [
+        [
+          102,
+          12,
+          24
+        ],
+        [
+          23,
+          102,
+          20
+        ],
+        [
+          104,
+          53,
+          273
+        ]
+      ],
+      "class_names": [
+        "plastic",
+        "paper",
+        "other"
+      ]
+    },
+    "params": 573987,
+    "train_seconds": 290.962508013,
+    "inference_ms": 4.438509109375488
+  },
+  "MobileNetV3-Small transfer (128px)": {
+    "metrics": {
+      "support": 713,
+      "accuracy": 0.814866760168303,
+      "macro_f1": 0.7849769973096544,
+      "weighted_f1": 0.8163035426064252,
+      "macro_precision": 0.7814709646456567,
+      "macro_recall": 0.7897512484068043,
+      "top2_accuracy": 0.9649368863955119,
+      "log_loss": 0.44467394596220083,
+      "per_class": {
+        "plastic": {
+          "precision": 0.6644736842105263,
+          "recall": 0.7318840579710145,
+          "f1": 0.696551724137931,
+          "support": 138
+        },
+        "paper": {
+          "precision": 0.8085106382978723,
+          "recall": 0.7862068965517242,
+          "f1": 0.7972027972027972,
+          "support": 145
+        },
+        "other": {
+          "precision": 0.8714285714285714,
+          "recall": 0.8511627906976744,
+          "f1": 0.8611764705882353,
+          "support": 430
+        }
+      },
+      "confusion_matrix": [
+        [
+          101,
+          6,
+          31
+        ],
+        [
+          8,
+          114,
+          23
+        ],
+        [
+          43,
+          21,
+          366
+        ]
+      ],
+      "class_names": [
+        "plastic",
+        "paper",
+        "other"
+      ]
+    },
+    "params": 1520931,
+    "train_seconds": 106.34607043699998,
+    "inference_ms": 2.9270258750013767
+  }
+}

@@ -1,0 +1,19 @@
+# Dataset and generated artefacts (rebuilt by the scripts)
+data/raw/
+data/cache_192/
+data/custom/
+data/*.zip
+
+# Model artefacts
+artifacts/
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+*.egg-info/
+
+# OS
+.DS_Store

@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}النتائج{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <p class="eyebrow">التقييم على مجموعة الاختبار</p>
+  <h1>نتائج الموديل</h1>
+  <p class="lede">
+    كل الأرقام دي محسوبة على مجموعة اختبار محجوزة
+    ({{ reports.dataset.split_totals.get('test', 0)|thousands }} صورة) ما دخلتش في التدريب ولا في الـ validation.
+    آخر تعديل على ملف التقارير: {{ reports.generated_at }}.
+  </p>
+</section>
+
+{% if missing %}
+<div class="alert" role="alert">تقارير ناقصة: {{ missing|join('، ') }} — شغّل النوتبوك الأول.</div>
+{% endif %}
+
+{% if best %}
+<div class="kpi-grid">
+  <div class="kpi is-accent">
+    <p class="kpi-label">أفضل دقة (accuracy)</p>
+    <p class="kpi-value">{{ best.accuracy|percent }}</p>
+    <p class="kpi-sub">{{ best.label_ar }}</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">macro-F1</p>
+    <p class="kpi-value">{{ best.macro_f1|percent }}</p>
+    <p class="kpi-sub">متوسط غير مرجّح للأصناف التلاتة</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">صور الاختبار</p>
+    <p class="kpi-value">{{ best.support|thousands }}</p>
+    <p class="kpi-sub">
+      {% for row in best.per_class %}{{ row.label_ar }} {{ row.support }}{% if not loop.last %} · {% endif %}{% endfor %}
+    </p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">زمن الاستدلال</p>
+    <p class="kpi-value"><span dir="ltr">{{ '%.2f'|format(best.inference_ms) }} ms</span></p>
+    <p class="kpi-sub">من تقرير التدريب — CPU</p>
+  </div>
+</div>
+{% endif %}
+
+<section class="section">
+  <div class="card">
+    <div class="card-head">
+      <h2>مقارنة الموديلات</h2>
+      <span class="hint">مرتّبة بـ macro-F1 على نفس التقسيم</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>الموديل</th>
+            <th class="num">accuracy</th>
+            <th class="num">macro-F1</th>
+            <th class="num">top-2</th>
+            <th class="num">F1 بلاستيك</th>
+            <th class="num">F1 ورق</th>
+            <th class="num">F1 غير ذلك</th>
+            <th class="num">بارامتر</th>
+            <th class="num">تدريب</th>
+            <th class="num">استدلال</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in reports.comparison %}
+          <tr class="{% if row.is_best %}is-best{% endif %}">
+            <td>
+              <span class="model-name">{{ row.label_ar }}</span>
+              {% if row.is_best %}<span class="tag-best">الأفضل</span>{% endif %}
+            </td>
+            <td class="num">{{ row.accuracy|percent }}</td>
+            <td class="num">{{ row.macro_f1|percent }}</td>
+            <td class="num">{{ row.top2_accuracy|percent }}</td>
+            <td class="num">{{ row.per_class_f1['plastic']|percent }}</td>
+            <td class="num">{{ row.per_class_f1['paper']|percent }}</td>
+            <td class="num">{{ row.per_class_f1['other']|percent }}</td>
+            <td class="num">{{ row.params|thousands }}</td>
+            <td class="num">{{ row.train_seconds|round|int }}s</td>
+            <td class="num">{{ '%.2f'|format(row.inference_ms) }} ms</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{% if reports.confusion_tabs %}
+<section class="section">
+  <div class="section-head">
+    <h2>مصفوفة الالتباس</h2>
+    <div class="tabs-inline" data-confusion-tabs>
+      {% for key, label, url in reports.confusion_tabs %}
+      <button type="button" class="tab{% if loop.first %} is-active{% endif %}" data-confusion="{{ url }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+  </div>
+  <figure class="plot is-narrow">
+    <img src="{{ reports.confusion_tabs[0][2] }}" alt="مصفوفة الالتباس" data-confusion-image>
+    <figcaption>
+      <strong>الصف = الصنف الحقيقي، العمود = اللي الموديل قاله</strong>
+      <span>القطر هو التصنيف الصح. الخلية اللي برّه القطر بتقول الموديل التبس في إيه.</span>
+    </figcaption>
+  </figure>
+</section>
+{% endif %}
+
+{% if best %}
+<section class="section">
+  <div class="card">
+    <div class="card-head">
+      <h2>أداء كل صنف — {{ best.label_ar }}</h2>
+      <span class="hint">precision / recall / F1 على {{ best.support|thousands }} صورة اختبار</span>
+    </div>
+    <table class="data">
+      <thead>
+        <tr>
+          <th>الصنف</th>
+          <th class="num">precision</th>
+          <th class="num">recall</th>
+          <th class="num">F1</th>
+          <th class="num">صور</th>
+          <th>F1 مقارنة</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in best.per_class %}
+        <tr>
+          <td><span class="model-name">{{ row.label_ar }}</span></td>
+          <td class="num">{{ row.precision|percent }}</td>
+          <td class="num">{{ row.recall|percent }}</td>
+          <td class="num">{{ row.f1|percent }}</td>
+          <td class="num">{{ row.support }}</td>
+          <td>
+            <span class="split-bar">
+              <span style="width: {{ row.f1|percent(1) }}; background: var(--red)"></span>
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="card">
+    <div class="card-head">
+      <h2>تقسيم الداتا</h2>
+      <span class="hint">{{ reports.dataset.total|thousands }} صورة · stratified · مفيش تسريب بين التقسيمات</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>الصنف</th>
+            {% for split in reports.dataset.splits %}
+            <th class="num">{{ split }}</th>
+            {% endfor %}
+            <th class="num">الإجمالي</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for class_name in reports.dataset.classes %}
+          <tr>
+            <td><span class="model-name">{{ class_name|class_label }}</span></td>
+            {% for split in reports.dataset.splits %}
+            <td class="num">{{ reports.dataset.count(split, class_name)|thousands }}</td>
+            {% endfor %}
+            <td class="num">{{ reports.dataset.class_totals[class_name]|thousands }}</td>
+          </tr>
+          {% endfor %}
+          <tr>
+            <td><span class="model-name">الإجمالي</span></td>
+            {% for split in reports.dataset.splits %}
+            <td class="num">{{ reports.dataset.split_totals[split]|thousands }}</td>
+            {% endfor %}
+            <td class="num">{{ reports.dataset.total|thousands }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="card">
+    <div class="card-head">
+      <h2>أصناف الداتا الأصلية وإزاي اتجمّعت</h2>
+      <span class="hint">RealWaste فيه 9 أصناف مواد، اتجمّعوا في 3</span>
+    </div>
+    <table class="data">
+      <thead>
+        <tr><th>الصنف الأصلي</th><th>الصنف النهائي</th><th class="num">صور</th></tr>
+      </thead>
+      <tbody>
+        {% for source, target, count in reports.dataset.source_rows() %}
+        <tr>
+          <td>{{ source }}</td>
+          <td>{{ target|class_label }}</td>
+          <td class="num">{{ count|thousands }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% for group in reports.figure_groups %}
+<section class="section">
+  <div class="section-head">
+    <h2>{{ group.title_ar }}</h2>
+    <p>{{ group.note_ar }}</p>
+  </div>
+  <div class="figure-grid">
+    {% for figure in group.figures %}
+    <figure class="plot{% if group.figures|length == 1 %} is-wide{% endif %}">
+      <img src="{{ figure.url }}" alt="{{ figure.title_ar }}">
+      <figcaption>
+        <strong>{{ figure.title_ar }}</strong>
+        <span>{{ figure.note_ar }}</span>
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+<section class="section">
+  <div class="section-head">
+    <h2>حاجات لازم تتحسب في التقرير</h2>
+  </div>
+  <div class="notes">
+    <div class="note-card">
+      <h3>فجوة المجال</h3>
+      <p>الداتا دي متصوّرة في منشأة إعادة تدوير على أرض صلبة، مش على سطح مياه. الأرقام فوق أداء الموديل على الصور دي، مش تقدير مباشر لدقة الكاميرا على النيل.</p>
+    </div>
+    <div class="note-card">
+      <h3>عدم توازن الأصناف</h3>
+      <p>«غير ذلك» حوالي 60% من الداتا. متعالج بـ class weights و macro-F1، لكنه بطبيعته «أي حاجة تانية»، وده اللي بيشفط أخطاء البلاستيك الشفاف.</p>
+    </div>
+    <div class="note-card">
+      <h3>الترخيص</h3>
+      <p>صفحة UCI بتقول CC BY 4.0، ومستودع الباحثين بيقول CC BY-NC-SA 4.0. خليك كاتب المصدر، ولو فيه استخدام تجاري راجع الترخيص قبل النشر.</p>
+    </div>
+    <div class="note-card">
+      <h3>مقاس وزمن</h3>
+      <p>الموديل بيشتغل على 128×128 و{{ '%.2f'|format(best.inference_ms if best else 0) }} ms للصورة على CPU لابتوب، مش على الراسبيري باي. زمن الباي هيقيس لما يتركّب.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/results.js" defer></script>
+{% endblock %}

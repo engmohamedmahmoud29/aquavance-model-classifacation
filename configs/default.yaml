@@ -1,0 +1,56 @@
+# Aqua Vance - waste classifier configuration.
+# Every knob of the project lives here; the notebook reads this file only.
+
+data:
+  # Downloaded dataset: one sub-folder per source class.
+  raw_dir: data/raw/RealWaste
+  # Resized JPEG cache (built once by scripts/prepare_data.py).
+  cache_dir: data/cache_192
+  # Drop-in folder for the team's own river photos: data/custom/<class>/*.jpg
+  custom_dir: data/custom
+  cache_size: 192          # cached square side, px
+  image_size: 128          # network input, px
+  class_names: [plastic, paper, other]
+  # Which source folders feed which target class. Change this list to change
+  # the task: add "glass: other", "cardboard: paper", ... as needed.
+  source_map:
+    Plastic: plastic
+    Paper: paper
+    Cardboard: paper
+    Metal: other
+    Glass: other
+    Miscellaneous Trash: other
+    Food Organics: other
+    Textile Trash: other
+    Vegetation: other
+  val_fraction: 0.15
+  test_fraction: 0.15
+  seed: 42
+
+model:
+  backbone: mobilenet_v3_small
+  pretrained: true
+  dropout: 0.2
+
+train:
+  batch_size: 32
+  num_workers: 0            # 0 is fastest on a single CPU core; use 2-4 on a multicore machine
+  head_epochs: 3           # stage A: frozen backbone, head only
+  head_lr: 0.001
+  finetune_epochs: 2       # stage B: last blocks + head
+  finetune_lr: 0.0003
+  finetune_blocks: 3
+  weight_decay: 0.0001
+  patience: 3
+  baseline_epochs: 6       # from-scratch CNN
+  baseline_lr: 0.001
+  baseline_image_size: 64
+  baseline_width: 32
+  logreg_image_size: 32
+  logreg_max_iter: 800
+  seed: 42
+
+paths:
+  artifacts_dir: artifacts
+  reports_dir: reports
+  figures_dir: reports/figures
