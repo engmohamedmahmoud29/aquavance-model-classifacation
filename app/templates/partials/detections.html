@@ -24,7 +24,7 @@
 
   {% if result.nothing_found %}
   <p class="region-dominant">
-    <strong>No waste in this frame.</strong>
+    <strong>Nothing detected in this frame.</strong>
     <span class="muted">
       {% if result.best_below_threshold %}
       The strongest candidate scored {{ result.best_below_threshold|percent }}, under the {{ result.threshold|percent(0) }} threshold.
