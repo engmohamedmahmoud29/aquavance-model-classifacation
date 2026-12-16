@@ -1,0 +1,64 @@
+{# Detection result: one box per object, each with its own material and probability. #}
+<article class="card result-card" data-result>
+  <header class="result-head">
+    {% if result.nothing_found %}
+    <span class="chip chip-low">Nothing detected</span>
+    {% else %}
+    <span class="chip chip-high">{{ result.total_objects }} object{% if result.total_objects != 1 %}s{% endif %} found</span>
+    {% endif %}
+    <span class="meta">{{ '%.0f'|format(result.inference_ms) }} ms · threshold {{ result.threshold|percent(0) }}</span>
+  </header>
+
+  {% if result.annotated %}
+  <figure class="overlay-figure">
+    <img src="{{ result.annotated }}" alt="Detected objects">
+  </figure>
+  {% endif %}
+
+  {% if result.scene_guesses %}
+  <p class="muted">
+    {{ result.scene_guesses }} box{% if result.scene_guesses != 1 %}es{% endif %} covered most of the frame and were not reported:
+    a box that large describes the scene, not an object.
+  </p>
+  {% endif %}
+
+  {% if result.nothing_found %}
+  <p class="region-dominant">
+    <strong>No waste in this frame.</strong>
+    <span class="muted">
+      {% if result.best_below_threshold %}
+      The strongest candidate scored {{ result.best_below_threshold|percent }}, under the {{ result.threshold|percent(0) }} threshold.
+      {% else %}
+      Nothing scored above the threshold at all.
+      {% endif %}
+    </span>
+  </p>
+  {% else %}
+  <table class="data">
+    <thead>
+      <tr><th>Object</th><th>Material</th><th class="num">Confidence</th><th class="num">Box (px)</th><th class="num">Share of frame</th></tr>
+    </thead>
+    <tbody>
+      {% for object in result.objects %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td><span class="model-name">{{ object.label_display }}</span></td>
+        <td class="num">{{ object.confidence|percent }}</td>
+        <td class="num">{{ object.width }} × {{ object.height }}</td>
+        <td class="num">{{ object.area_fraction|percent(2) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="bars">
+    {% for row in result.counts %}
+    <div class="bar-row">
+      <span class="bar-name">{{ row.label }}</span>
+      <span class="bar-track"><span class="bar-fill" style="width: {{ (row.objects / result.total_objects * 100)|round(1) }}%"></span></span>
+      <span class="bar-value">{{ row.objects }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</article>

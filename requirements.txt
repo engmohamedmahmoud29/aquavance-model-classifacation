@@ -26,3 +26,4 @@ jinja2>=3.1
 # CPU-only install (no GPU required). On a machine with an NVIDIA GPU drop the
 # "--extra-index-url" line below and install the default CUDA build instead:
 #   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+ultralytics>=8.2

@@ -5,14 +5,115 @@
 <section class="page-head">
   <h1>Results</h1>
   <p class="lede">
-    Measured on the held-out test split ({{ reports.dataset.split_totals.get('test', 0)|thousands }} images),
-    which was not used in training or validation.
+    The detector is measured on a held-out split of boxed images, then on real photographs:
+    waste in water, paper litter, and clean frames that should produce nothing at all.
   </p>
 </section>
 
 {% if missing %}
 <div class="alert" role="alert">Missing reports: {{ missing|join(', ') }}.</div>
 {% endif %}
+
+{% if detection %}
+<section class="section">
+  <div class="card">
+    <div class="card-head">
+      <h2>Detector</h2>
+      <span class="hint">
+        YOLOv8n · {{ detection.image_size }} px · objects reported above {{ detection.threshold|percent(0) }} confidence
+      </span>
+    </div>
+
+    {% if detection.heldout %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Held-out split</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">mAP@50</th><th class="num">mAP@50-95</th></tr>
+        </thead>
+        <tbody>
+          <tr class="is-best">
+            <td><span class="model-name">All materials</span></td>
+            <td class="num">{{ detection.heldout.precision|percent }}</td>
+            <td class="num">{{ detection.heldout.recall|percent }}</td>
+            <td class="num">{{ detection.heldout.map50|percent }}</td>
+            <td class="num">{{ detection.heldout.map50_95|percent }}</td>
+          </tr>
+          {% for key, row in detection.heldout.per_class.items() %}
+          <tr>
+            <td>{{ key|class_label }}</td>
+            <td class="num">{{ row.precision|percent }}</td>
+            <td class="num">{{ row.recall|percent }}</td>
+            <td class="num">{{ row.map50|percent }}</td>
+            <td class="num">{{ row.map50_95|percent }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if detection.real_photos and detection.real_photos.sets %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Real photographs</th><th class="num">Frames</th><th class="num">Frames with a detection</th><th>Objects found</th></tr>
+        </thead>
+        <tbody>
+          {% for name, row in detection.real_photos.sets.items() %}
+          <tr>
+            <td>
+              <span class="model-name">{{ name }}</span>
+              {% if name.startswith('clean') %}<span class="muted">(should stay empty)</span>{% endif %}
+            </td>
+            <td class="num">{{ row.images }}</td>
+            <td class="num">{{ row.frames_with_detection }}</td>
+            <td>
+              {% if row.objects_by_material %}
+                {% for key, count in row.objects_by_material.items() %}{{ key|class_label }} {{ count }}{% if not loop.last %} · {% endif %}{% endfor %}
+              {% else %}
+                <span class="muted">none</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if detection.training %}
+    <p class="region-dominant">
+      Trained on <strong>{{ detection.training.train_images|thousands }}</strong> boxed images
+      ({{ detection.training.train_boxes|thousands }} boxes: plastic {{ detection.training.class_boxes.get('plastic', 0)|thousands }},
+      paper {{ detection.training.class_boxes.get('paper', 0)|thousands }},
+      other {{ detection.training.class_boxes.get('other', 0)|thousands }})
+      plus {{ detection.training.background_images }} clean frames with no objects,
+      {{ detection.training.epochs_run }} epochs at {{ detection.image_size }} px
+      in {{ detection.training.minutes|round|int }} minutes on one CPU core.
+    </p>
+    {% endif %}
+
+    {% if detection.notes %}
+    <ul class="region-list">
+      {% for note in detection.notes %}<li class="muted">{{ note }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="page-head">
+  <h1>Earlier approach: whole-frame classifier</h1>
+  <p class="lede">
+    {% if reports.dataset.split_totals.get('test') %}
+    Measured on the held-out test split ({{ reports.dataset.split_totals.get('test', 0)|thousands }} images),
+    which was not used in training or validation.
+    {% else %}
+    Measured on a held-out test split that was not used in training or validation.
+    {% endif %}
+    Kept for comparison; the dashboard no longer serves it.
+  </p>
+</section>
 
 {% if best %}
 <section class="section">

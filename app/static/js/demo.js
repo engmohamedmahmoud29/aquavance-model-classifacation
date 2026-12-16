@@ -21,7 +21,7 @@
 
   function setBusy(busy) {
     submit.disabled = busy;
-    submit.textContent = busy ? "Classifying…" : "Classify image";
+    submit.textContent = busy ? "Detecting…" : "Detect objects";
     dropzone.style.pointerEvents = busy ? "none" : "";
   }
 
@@ -70,7 +70,7 @@
       transfer.items.add(file);
       input.files = transfer.files;
     } catch (error) {
-      // Some browsers refuse a synthetic FileList: classify it directly.
+      // Some browsers refuse a synthetic FileList: send it directly.
       classify(file);
       return;
     }
@@ -90,7 +90,7 @@
     const body = new FormData();
     body.append("file", file, file.name);
     try {
-      const response = await fetch("/predict", { method: "POST", body });
+      const response = await fetch("/detect", { method: "POST", body });
       const html = await response.text();
       const parsed = new DOMParser().parseFromString(html, "text/html");
       const fresh = parsed.querySelector("[data-result-slot]");

@@ -4,7 +4,7 @@
 {% block content %}
 <section class="page-head">
   <h1>Live camera</h1>
-  <p class="lede">Classify the centre region of the camera feed.</p>
+  <p class="lede">Every frame is scanned for waste. Each item found is boxed and labelled with its material and probability.</p>
 </section>
 
 <div class="live-grid">
@@ -12,7 +12,6 @@
     <div class="stage" data-stage>
       <video data-video playsinline muted autoplay></video>
       <canvas class="stage-overlay" data-overlay></canvas>
-      <div class="target" data-target aria-hidden="true"></div>
       <div class="stage-message" data-stage-message>Camera off</div>
     </div>
     <div class="live-controls">
@@ -30,33 +29,19 @@
   </section>
 
   <aside class="card live-readout">
-    <p class="kicker">Prediction</p>
+    <p class="kicker">In this frame</p>
     <p class="live-label is-idle" data-live-label>—</p>
-    <div class="live-conf">
-      <span data-live-conf>—</span>
-      <span class="live-conf-caption">confidence</span>
-    </div>
-
-    <div class="bars" data-live-bars>
-      {% for key, label in classes %}
-      <div class="bar-row" data-bar="{{ key }}">
-        <span class="bar-name">{{ label }}</span>
-        <span class="bar-track"><span class="bar-fill" style="width: 0%"></span></span>
-        <span class="bar-value">0%</span>
-      </div>
-      {% endfor %}
-    </div>
 
     <div class="region-mini">
-      <p class="kicker">Confident regions</p>
-      <ul class="region-list" data-live-regions>
-        <li class="muted">No regions yet</li>
+      <p class="kicker">Objects</p>
+      <ul class="region-list" data-live-objects>
+        <li class="muted">Nothing detected yet</li>
       </ul>
     </div>
 
     <dl class="stat-list">
       <div><dt>Inference time</dt><dd data-live-latency dir="ltr">—</dd></div>
-      <div><dt>Frames classified</dt><dd data-live-frames>0</dd></div>
+      <div><dt>Frames scanned</dt><dd data-live-frames>0</dd></div>
       <div><dt>Status</dt><dd data-live-status>Idle</dd></div>
     </dl>
   </aside>

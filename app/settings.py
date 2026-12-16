@@ -25,8 +25,13 @@ class DashboardSettings:
     ----------
     project_root:
         Folder that holds ``artifacts/`` and ``reports/``.
+    detector_checkpoint:
+        Fine-tuned detector loaded by the dashboard.  Never retrained here.
+    detect_image_size / detect_threshold:
+        Inference resolution and the confidence below which an object is not
+        reported at all (so a clean frame stays clean).
     checkpoint:
-        Trained weights loaded by the demo.  Never retrained here.
+        The earlier whole-frame classifier.  Kept for the comparison screen.
     metrics / comparison / splits:
         Reports written by the notebook pipeline.
     figures_dir:
@@ -44,6 +49,10 @@ class DashboardSettings:
     """
 
     project_root: Path = PROJECT_ROOT
+    detector_checkpoint: Optional[Path] = None
+    detect_image_size: int = 320
+    detect_threshold: float = 0.35
+    detection_metrics: Optional[Path] = None
     checkpoint: Optional[Path] = None
     metrics: Optional[Path] = None
     comparison: Optional[Path] = None
@@ -58,6 +67,8 @@ class DashboardSettings:
 
     def __post_init__(self) -> None:
         defaults = {
+            "detector_checkpoint": self.project_root / "artifacts" / "detector_v2.pt",
+            "detection_metrics": self.project_root / "reports" / "detection_metrics.json",
             "checkpoint": self.project_root / "artifacts" / "field_model.pt",
             "metrics": self.project_root / "reports" / "metrics.json",
             "comparison": self.project_root / "reports" / "comparison.csv",
@@ -74,7 +85,8 @@ class DashboardSettings:
         An empty list means the dashboard has everything it needs to start.
         """
         required = {
-            "checkpoint": self.checkpoint,
+            "detector_checkpoint": self.detector_checkpoint,
+            "detection_metrics": self.detection_metrics,
             "metrics": self.metrics,
             "comparison": self.comparison,
             "figures": self.figures_dir,

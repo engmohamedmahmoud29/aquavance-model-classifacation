@@ -1,9 +1,11 @@
 /* Live camera screen.
  *
- * The browser reads the webcam, crops the square shown by the on-screen target
- * and posts that crop to /api/predict.  Only one request is in flight at a
- * time, so a slow CPU lowers the effective rate instead of queueing frames and
- * growing memory.  The model labels the crop; it does not detect objects. */
+ * The browser reads the webcam, sends the whole frame to /api/detect and draws
+ * the returned boxes over the video.  Each box is one object, labelled with its
+ * own material and probability; a frame with no waste draws nothing and says so.
+ *
+ * Only one request is in flight at a time, so a slow CPU lowers the effective
+ * rate instead of queueing frames and growing memory. */
 (() => {
   "use strict";
 
@@ -16,32 +18,23 @@
   const stopButton = document.querySelector("[data-stop]");
   const fpsSelect = document.querySelector("[data-fps]");
   const labelEl = document.querySelector("[data-live-label]");
-  const confEl = document.querySelector("[data-live-conf]");
   const latencyEl = document.querySelector("[data-live-latency]");
   const framesEl = document.querySelector("[data-live-frames]");
   const statusEl = document.querySelector("[data-live-status]");
-  const bars = Array.from(document.querySelectorAll("[data-bar]"));
   const overlay = document.querySelector("[data-overlay]");
-  const regionList = document.querySelector("[data-live-regions]");
+  const objectList = document.querySelector("[data-live-objects]");
 
-  const COLORS = { plastic: "#d8202c", paper: "#1f6feb", other: "#8a6413", nothing: "#6e747c" };
-  const REGION_EVERY = 3;    // run the tiled pass on every third tick
-  const CROP_RATIO = 0.56;   // matches the on-screen target square
-  const CROP_PIXELS = 320;   // what the model receives
-  const JPEG_QUALITY = 0.72;
+  const COLORS = { plastic: "#d8202c", paper: "#1f6feb", other: "#8a6413" };
+  const FRAME_WIDTH = 640;
+  const JPEG_QUALITY = 0.7;
   const MAX_FAILURES = 5;
-
-  const canvas = document.createElement("canvas");
-  const context = canvas.getContext("2d", { willReadFrequently: false });
 
   let stream = null;
   let running = false;
   let inFlight = false;
   let failures = 0;
   let frames = 0;
-  let ticks = 0;
   let timer = null;
-  let regionsBusy = false;
 
   function setStatus(text) {
     statusEl.textContent = text;
@@ -73,10 +66,11 @@
       running = true;
       failures = 0;
       stage.classList.add("is-live");
+      message.hidden = true;
       startButton.hidden = true;
       stopButton.hidden = false;
       setStatus("Live");
-      loop();
+      tick();
     } catch (error) {
       message.hidden = false;
       message.textContent = explain(error);
@@ -106,48 +100,22 @@
     setStatus("Idle");
   }
 
-  function cropFrame() {
-    const width = video.videoWidth;
-    const height = video.videoHeight;
-    const side = Math.round(Math.min(width, height) * CROP_RATIO);
-    const sx = Math.round((width - side) / 2);
-    const sy = Math.round((height - side) / 2);
-    canvas.width = CROP_PIXELS;
-    canvas.height = CROP_PIXELS;
-    context.drawImage(video, sx, sy, side, side, 0, 0, CROP_PIXELS, CROP_PIXELS);
-    return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY));
-  }
-
-  function render(payload) {
-    labelEl.textContent = payload.label_display;
-    labelEl.classList.remove("is-idle");
-    confEl.textContent = `${(payload.confidence * 100).toFixed(1)}%`;
-    payload.scores.forEach((score) => {
-      const row = bars.find((item) => item.dataset.bar === score.key);
-      if (!row) return;
-      row.classList.toggle("is-top", score.is_top);
-      row.querySelector(".bar-fill").style.width = `${(score.probability * 100).toFixed(2)}%`;
-      row.querySelector(".bar-value").textContent = `${(score.probability * 100).toFixed(1)}%`;
-    });
-    latencyEl.textContent = `${payload.inference_ms.toFixed(1)} ms`;
+  function frameBlob() {
+    const ratio = video.videoHeight / video.videoWidth;
+    const canvasFrame = document.createElement("canvas");
+    canvasFrame.width = FRAME_WIDTH;
+    canvasFrame.height = Math.round(FRAME_WIDTH * ratio);
+    canvasFrame.getContext("2d").drawImage(video, 0, 0, canvasFrame.width, canvasFrame.height);
+    return new Promise((resolve) => canvasFrame.toBlob(resolve, "image/jpeg", JPEG_QUALITY));
   }
 
   function clearOverlay() {
     if (!overlay) return;
-    const context2d = overlay.getContext("2d");
-    if (context2d) context2d.clearRect(0, 0, overlay.width, overlay.height);
+    const ctx = overlay.getContext("2d");
+    if (ctx) ctx.clearRect(0, 0, overlay.width, overlay.height);
   }
 
-  function frameBlob(width = 640) {
-    const ratio = video.videoHeight / video.videoWidth;
-    const canvasFrame = document.createElement("canvas");
-    canvasFrame.width = width;
-    canvasFrame.height = Math.round(width * ratio);
-    canvasFrame.getContext("2d").drawImage(video, 0, 0, canvasFrame.width, canvasFrame.height);
-    return new Promise((resolve) => canvasFrame.toBlob(resolve, "image/jpeg", 0.7));
-  }
-
-  function drawRegions(regions, frameWidth, frameHeight) {
+  function drawObjects(objects, frameWidth, frameHeight) {
     if (!overlay) return;
     const rect = video.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -162,18 +130,17 @@
     const offsetX = (rect.width - frameWidth * scale) / 2;
     const offsetY = (rect.height - frameHeight * scale) / 2;
 
-    regions.forEach((region) => {
-      if (!region.confident || region.empty) return;
-      const [x1, y1, x2, y2] = region.box;
+    objects.forEach((object) => {
+      const [x1, y1, x2, y2] = object.box;
       const left = x1 * scale + offsetX;
       const top = y1 * scale + offsetY;
       const width = (x2 - x1) * scale;
       const height = (y2 - y1) * scale;
-      const color = COLORS[region.label] || COLORS.plastic;
+      const color = COLORS[object.label] || COLORS.other;
       ctx.lineWidth = 2;
       ctx.strokeStyle = color;
       ctx.strokeRect(left, top, width, height);
-      const text = `${region.label_display} ${(region.confidence * 100).toFixed(0)}%`;
+      const text = `${object.label_display} ${(object.confidence * 100).toFixed(0)}%`;
       ctx.font = "600 12px Inter, system-ui, sans-serif";
       const padding = 4;
       const textWidth = ctx.measureText(text).width;
@@ -185,56 +152,39 @@
     });
   }
 
-  function renderRegions(payload) {
-    if (!regionList) return;
-    const confident = payload.regions.filter((region) => region.confident && !region.empty).slice(0, 5);
-    if (!confident.length) {
-      regionList.innerHTML = '<li class="muted">Nothing here - no material region above threshold</li>';
+  function renderList(objects) {
+    if (!objectList) return;
+    if (!objects.length) {
+      objectList.innerHTML = '<li class="muted">Nothing here — no object above the threshold</li>';
       return;
     }
-    regionList.innerHTML = "";
-    confident.forEach((region) => {
+    objectList.innerHTML = "";
+    objects.slice(0, 6).forEach((object) => {
       const item = document.createElement("li");
       const name = document.createElement("span");
       const swatch = document.createElement("span");
       swatch.className = "swatch";
-      swatch.style.background = COLORS[region.label] || COLORS.plastic;
+      swatch.style.background = COLORS[object.label] || COLORS.other;
       name.appendChild(swatch);
-      name.appendChild(document.createTextNode(region.label_display));
+      name.appendChild(document.createTextNode(object.label_display));
       const value = document.createElement("span");
       value.className = "value";
-      value.textContent = `${(region.confidence * 100).toFixed(0)}%`;
+      value.textContent = `${(object.confidence * 100).toFixed(0)}%`;
       item.appendChild(name);
       item.appendChild(value);
-      regionList.appendChild(item);
+      objectList.appendChild(item);
     });
   }
 
-  async function analyzeRegions() {
-    if (regionsBusy || !running || !video.videoWidth) return;
-    regionsBusy = true;
-    try {
-      const blob = await frameBlob();
-      if (blob) {
-        const body = new FormData();
-        body.append("file", blob, "frame.jpg");
-        body.append("max_tiles", "6");
-        body.append("tile_fraction", "0.5");
-        body.append("overlap", "0.15");
-        body.append("threshold", "0.6");
-        body.append("include_overlay", "false");
-        const response = await fetch("/api/analyze", { method: "POST", body });
-        if (response.ok) {
-          const payload = await response.json();
-          drawRegions(payload.regions, payload.image.width, payload.image.height);
-          renderRegions(payload);
-        }
-      }
-    } catch (error) {
-      /* a dropped tiled pass is not fatal: the next tick tries again */
-    } finally {
-      regionsBusy = false;
-    }
+  function render(payload) {
+    const objects = payload.objects || [];
+    labelEl.classList.remove("is-idle");
+    labelEl.textContent = payload.nothing_found
+      ? "Nothing detected"
+      : (objects.length === 1 ? "1 object" : `${objects.length} objects`);
+    latencyEl.textContent = `${payload.inference_ms.toFixed(1)} ms`;
+    drawObjects(objects, payload.image.width, payload.image.height);
+    renderList(objects);
   }
 
   async function tick() {
@@ -244,12 +194,12 @@
     if (!inFlight && video.videoWidth) {
       inFlight = true;
       try {
-        const blob = await cropFrame();
+        const blob = await frameBlob();
         if (blob) {
           const body = new FormData();
           body.append("file", blob, "frame.jpg");
-          body.append("thumbnail", "false");
-          const response = await fetch("/api/predict", { method: "POST", body });
+          body.append("annotated", "false");
+          const response = await fetch("/api/detect", { method: "POST", body });
           if (response.ok) {
             render(await response.json());
             frames += 1;
@@ -272,17 +222,9 @@
       }
     }
 
-    ticks += 1;
-    if (ticks % REGION_EVERY === 0) analyzeRegions();
-
     const fps = Number(fpsSelect.value) || 4;
     const elapsed = performance.now() - started;
     timer = setTimeout(tick, Math.max(0, 1000 / fps - elapsed));
-  }
-
-  function loop() {
-    if (!running) return;
-    tick();
   }
 
   startButton.addEventListener("click", start);

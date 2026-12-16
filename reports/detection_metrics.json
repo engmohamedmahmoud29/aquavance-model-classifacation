@@ -1,0 +1,744 @@
+{
+  "checkpoint": "artifacts/detector_v2.pt",
+  "image_size": 320,
+  "threshold": 0.35,
+  "heldout": {
+    "precision": 0.2987222108687557,
+    "recall": 0.26695491060071364,
+    "map50": 0.19209780115981934,
+    "map50_95": 0.11804265395206544,
+    "per_class": {
+      "plastic": {
+        "precision": 0.2153399148053405,
+        "recall": 0.24446331062799928,
+        "map50": 0.12218854455510506,
+        "map50_95": 0.07230786403249961
+      },
+      "paper": {
+        "precision": 0.17388681712444062,
+        "recall": 0.38153310104529614,
+        "map50": 0.2511971508313593,
+        "map50_95": 0.17542409766690023
+      },
+      "other": {
+        "precision": 0.5069399006764861,
+        "recall": 0.17486832012884543,
+        "map50": 0.2029077080929936,
+        "map50_95": 0.10639600015679636
+      }
+    },
+    "best_epoch": 2,
+    "epochs_run": 2
+  },
+  "real_photos": {
+    "sets": {
+      "water_plastic": {
+        "folder": "/downloads/av-work/water/plastic",
+        "images": 17,
+        "frames_with_detection": 4,
+        "objects_by_material": {
+          "paper": 25,
+          "plastic": 4
+        },
+        "mean_ms": 21.5,
+        "per_image": [
+          {
+            "image": "plastic_00.jpg",
+            "objects": []
+          },
+          {
+            "image": "plastic_01.jpg",
+            "objects": []
+          },
+          {
+            "image": "plastic_02.jpg",
+            "objects": []
+          },
+          {
+            "image": "plastic_03.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.554,
+                "box": [
+                  390,
+                  274,
+                  520,
+                  382
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.554,
+                "box": [
+                  1031,
+                  728,
+                  1096,
+                  770
+                ]
+              }
+            ]
+          },
+          {
+            "image": "plastic_04.jpg",
+            "objects": []
+          },
+          {
+            "image": "plastic_05.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.772,
+                "box": [
+                  187,
+                  515,
+                  247,
+                  567
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.667,
+                "box": [
+                  46,
+                  194,
+                  107,
+                  235
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.633,
+                "box": [
+                  296,
+                  176,
+                  351,
+                  253
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.611,
+                "box": [
+                  286,
+                  452,
+                  354,
+                  499
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.604,
+                "box": [
+                  299,
+                  48,
+                  348,
+                  83
+                ]
+              },
+              {
+                "label": "plastic",
+                "confidence": 0.603,
+                "box": [
+                  514,
+                  540,
+                  599,
+                  568
+                ]
+              },
+              {
+                "label": "plastic",
+                "confidence": 0.509,
+                "box": [
+                  421,
+                  440,
+                  486,
+                  481
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.489,
+                "box": [
+                  421,
+                  439,
+                  487,
+                  480
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.476,
+                "box": [
+                  683,
+                  273,
+                  770,
+                  328
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.473,
+                "box": [
+                  619,
+                  443,
+                  674,
+                  486
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.468,
+                "box": [
+                  22,
+                  453,
+                  68,
+                  488
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.448,
+                "box": [
+                  29,
+                  383,
+                  103,
+                  457
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.446,
+                "box": [
+                  687,
+                  134,
+                  726,
+                  170
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.437,
+                "box": [
+                  193,
+                  61,
+                  275,
+                  128
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.432,
+                "box": [
+                  650,
+                  503,
+                  701,
+                  533
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.428,
+                "box": [
+                  298,
+                  270,
+                  449,
+                  318
+                ]
+              },
+              {
+                "label": "plastic",
+                "confidence": 0.418,
+                "box": [
+                  48,
+                  268,
+                  92,
+                  311
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.417,
+                "box": [
+                  523,
+                  39,
+                  596,
+                  100
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.405,
+                "box": [
+                  641,
+                  365,
+                  704,
+                  412
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.402,
+                "box": [
+                  78,
+                  125,
+                  134,
+                  172
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.392,
+                "box": [
+                  49,
+                  266,
+                  93,
+                  312
+                ]
+              },
+              {
+                "label": "plastic",
+                "confidence": 0.386,
+                "box": [
+                  548,
+                  299,
+                  604,
+                  382
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.378,
+                "box": [
+                  436,
+                  35,
+                  493,
+                  63
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.368,
+                "box": [
+                  128,
+                  222,
+                  199,
+                  284
+                ]
+              }
+            ]
+          },
+          {
+            "image": "plastic_06.jpg",
+            "objects": []
+          },
+          {
+            "image": "plastic_07.jpg",
+            "objects": []
+          },
+          {
+            "image": "plastic_08.jpg",
+            "objects": []
+          },
+          {
+            "image": "plastic_09.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.645,
+                "box": [
+                  664,
+                  130,
+                  919,
+                  264
+                ]
+              }
+            ]
+          },
+          {
+            "image": "plastic_10.jpg",
+            "objects": []
+          },
+          {
+            "image": "plastic_11.jpg",
+            "objects": []
+          },
+          {
+            "image": "plastic_12.jpg",
+            "objects": []
+          },
+          {
+            "image": "plastic_13.jpg",
+            "objects": []
+          },
+          {
+            "image": "plastic_14.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.554,
+                "box": [
+                  390,
+                  274,
+                  520,
+                  382
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.554,
+                "box": [
+                  1031,
+                  728,
+                  1096,
+                  770
+                ]
+              }
+            ]
+          },
+          {
+            "image": "plastic_15.jpg",
+            "objects": []
+          },
+          {
+            "image": "plastic_16.jpg",
+            "objects": []
+          }
+        ]
+      },
+      "water_paper": {
+        "folder": "/downloads/av-work/water/paper",
+        "images": 24,
+        "frames_with_detection": 11,
+        "objects_by_material": {
+          "paper": 11,
+          "plastic": 3
+        },
+        "mean_ms": 21.5,
+        "per_image": [
+          {
+            "image": "paper_00.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_01.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_02.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.552,
+                "box": [
+                  692,
+                  640,
+                  955,
+                  825
+                ]
+              },
+              {
+                "label": "paper",
+                "confidence": 0.415,
+                "box": [
+                  847,
+                  490,
+                  1097,
+                  657
+                ]
+              }
+            ]
+          },
+          {
+            "image": "paper_03.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_04.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.394,
+                "box": [
+                  701,
+                  4,
+                  758,
+                  206
+                ]
+              }
+            ]
+          },
+          {
+            "image": "paper_05.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_06.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_07.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.693,
+                "box": [
+                  455,
+                  424,
+                  636,
+                  614
+                ]
+              }
+            ]
+          },
+          {
+            "image": "paper_08.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.363,
+                "box": [
+                  185,
+                  279,
+                  693,
+                  692
+                ]
+              }
+            ]
+          },
+          {
+            "image": "paper_09.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_10.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_11.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_12.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.499,
+                "box": [
+                  579,
+                  693,
+                  779,
+                  875
+                ]
+              }
+            ]
+          },
+          {
+            "image": "paper_13.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.511,
+                "box": [
+                  1114,
+                  514,
+                  1270,
+                  582
+                ]
+              }
+            ]
+          },
+          {
+            "image": "paper_14.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_15.jpg",
+            "objects": [
+              {
+                "label": "plastic",
+                "confidence": 0.41,
+                "box": [
+                  229,
+                  854,
+                  290,
+                  904
+                ]
+              }
+            ]
+          },
+          {
+            "image": "paper_16.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_17.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_18.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.496,
+                "box": [
+                  268,
+                  391,
+                  403,
+                  481
+                ]
+              }
+            ]
+          },
+          {
+            "image": "paper_19.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.499,
+                "box": [
+                  579,
+                  693,
+                  779,
+                  875
+                ]
+              }
+            ]
+          },
+          {
+            "image": "paper_20.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_21.jpg",
+            "objects": []
+          },
+          {
+            "image": "paper_22.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.76,
+                "box": [
+                  979,
+                  257,
+                  1149,
+                  400
+                ]
+              },
+              {
+                "label": "plastic",
+                "confidence": 0.506,
+                "box": [
+                  328,
+                  707,
+                  388,
+                  742
+                ]
+              }
+            ]
+          },
+          {
+            "image": "paper_23.jpg",
+            "objects": [
+              {
+                "label": "paper",
+                "confidence": 0.587,
+                "box": [
+                  998,
+                  256,
+                  1149,
+                  400
+                ]
+              },
+              {
+                "label": "plastic",
+                "confidence": 0.516,
+                "box": [
+                  328,
+                  706,
+                  388,
+                  742
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clean_water": {
+        "folder": "/downloads/av-work/water/clean",
+        "images": 12,
+        "frames_with_detection": 0,
+        "objects_by_material": {},
+        "mean_ms": 21.4,
+        "per_image": [
+          {
+            "image": "clean_023445120.jpg",
+            "objects": []
+          },
+          {
+            "image": "clean_043400610.jpg",
+            "objects": []
+          },
+          {
+            "image": "clean_131359069.jpg",
+            "objects": []
+          },
+          {
+            "image": "clean_228131223.jpg",
+            "objects": []
+          },
+          {
+            "image": "clean_289433061.jpg",
+            "objects": []
+          },
+          {
+            "image": "clean_390558955.jpg",
+            "objects": []
+          },
+          {
+            "image": "clean_403446831.jpg",
+            "objects": []
+          },
+          {
+            "image": "clean_486320860.jpg",
+            "objects": []
+          },
+          {
+            "image": "clean_624767773.jpg",
+            "objects": []
+          },
+          {
+            "image": "clean_690516825.jpg",
+            "objects": []
+          },
+          {
+            "image": "clean_787590147.jpg",
+            "objects": []
+          },
+          {
+            "image": "clean_960801778.jpg",
+            "objects": []
+          }
+        ]
+      }
+    },
+    "threshold": 0.35
+  },
+  "training": {
+    "train_images": 3196,
+    "val_images": 500,
+    "background_images": 96,
+    "train_boxes": 14232,
+    "class_boxes": {
+      "plastic": 3605,
+      "paper": 4198,
+      "other": 6429
+    },
+    "epochs_run": 2,
+    "minutes": 14.0
+  },
+  "notes": [
+    "Held-out split is boxed photographs of litter on ground and beach; the real-photo rows are separate photographs of waste on water and clean water."
+  ]
+}

@@ -299,6 +299,23 @@ class ReportsService:
         )
         return tuple((str(path), path.stat().st_mtime) for path in paths if path.exists())
 
+    def load_detection(self) -> Optional[dict]:
+        """Return the detection report, or ``None`` when it is not on disk.
+
+        The detection report holds the numbers the detector screen quotes:
+        held-out mAP per class, and how the same checkpoint did on the water
+        scenes and on clean frames.
+        """
+        path = Path(str(self._settings.detection_metrics))
+        if not path.exists():
+            return None
+        import json
+
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
     def load(self) -> ReportsBundle:
         """Return the parsed reports, cached until one of the files changes."""
         stamp = self._current_stamp()

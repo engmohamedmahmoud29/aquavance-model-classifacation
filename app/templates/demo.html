@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Classify an image{% endblock %}
+{% block title %}Detect waste in an image{% endblock %}
 
 {% block content %}
 <section class="page-head">
-  <h1>Classify an image</h1>
-  <p class="lede">Upload a frame to get the predicted class and the probability of each class.</p>
+  <h1>Detect waste in an image</h1>
+  <p class="lede">Upload a frame. Each item of waste is boxed and labelled with its material and the probability of that label.</p>
 </section>
 
 {% if load_error %}
@@ -12,7 +12,7 @@
 {% endif %}
 
 <div class="workbench">
-  <form class="card" data-demo-form action="/predict" method="post" enctype="multipart/form-data">
+  <form class="card" data-demo-form action="/detect" method="post" enctype="multipart/form-data">
     <div class="card-head">
       <h2>Image</h2>
       <span class="hint">JPEG, PNG or WebP — up to 8 MB</span>
@@ -36,7 +36,7 @@
     </figure>
 
     <div class="actions">
-      <button type="submit" class="btn btn-primary" data-submit disabled>Classify image</button>
+      <button type="submit" class="btn btn-primary" data-submit disabled>Detect objects</button>
       <button type="button" class="btn btn-ghost" data-reset hidden>Clear</button>
     </div>
   </form>
@@ -46,10 +46,7 @@
     <div class="alert" role="alert">{{ error }}</div>
     {% endif %}
     {% if result %}
-      {% include "partials/prediction.html" %}
-      {% if regions %}
-      <div class="region-slot">{% include "partials/regions.html" %}</div>
-      {% endif %}
+      {% include "partials/detections.html" %}
     {% else %}
     <div class="empty">
       <strong>No image selected</strong>

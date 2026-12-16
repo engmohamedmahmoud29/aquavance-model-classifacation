@@ -39,7 +39,7 @@ def _port_is_free(host: str, port: int) -> bool:
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Command-line options."""
-    parser = argparse.ArgumentParser(description="Local waste-classification dashboard")
+    parser = argparse.ArgumentParser(description="Local waste-detection dashboard")
     parser.add_argument("--host", default="127.0.0.1", help="bind address (default 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8000, help="port (default 8000)")
     parser.add_argument("--open", action="store_true", help="open the browser on start")
@@ -66,9 +66,9 @@ def main(argv: list[str] | None = None) -> int:
 
     url = f"http://{args.host}:{args.port}"
     print("=" * 58)
-    print("  Local classification dashboard")
+    print("  Local detection dashboard")
     print("=" * 58)
-    print(f"  Model      : {settings.checkpoint.name}")
+    print(f"  Model      : {settings.detector_checkpoint.name}")
     print(f"  Server     : {url}")
     print(f"  API docs   : {url}/api/docs")
     print("  Stop       : Ctrl+C")
