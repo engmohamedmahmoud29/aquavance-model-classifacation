@@ -45,6 +45,14 @@ CLASS_COLORS: Dict[str, Tuple[int, int, int]] = {
 #: Used when the model reports a class this build does not know about.
 FALLBACK_COLOR: Tuple[int, int, int] = (110, 116, 124)
 
+#: Overlap above which two boxes are the same object with two labels.
+#:
+#: Non-maximum suppression inside the detector runs per class, so one bottle can
+#: come back as "paper 0.83" and "other 0.44" in almost the same box. The higher
+#: confidence wins and the other is dropped, so the screen never names one object
+#: twice.
+SAME_OBJECT_IOU = 0.60
+
 #: A box covering more of the frame than this is a scene-level guess, not a
 #: located object.
 #:
@@ -207,6 +215,7 @@ class Detector:
                     if confidence < threshold:
                         best_below = max(best_below or 0.0, float(confidence))
         objects.sort(key=lambda item: item.confidence, reverse=True)
+        objects = _drop_duplicate_labels(objects)
         counts: Dict[str, int] = {}
         for item in objects:
             counts[item.label] = counts.get(item.label, 0) + 1
@@ -219,6 +228,29 @@ class Detector:
             best_below_threshold=best_below,
             scene_guesses=scene_guesses,
         )
+
+
+def _iou(first: Box, second: Box) -> float:
+    """Intersection over union of two pixel boxes."""
+    overlap_x = max(0, min(first[2], second[2]) - max(first[0], second[0]))
+    overlap_y = max(0, min(first[3], second[3]) - max(first[1], second[1]))
+    intersection = overlap_x * overlap_y
+    if intersection <= 0:
+        return 0.0
+    area_first = (first[2] - first[0]) * (first[3] - first[1])
+    area_second = (second[2] - second[0]) * (second[3] - second[1])
+    union = area_first + area_second - intersection
+    return intersection / union if union > 0 else 0.0
+
+
+def _drop_duplicate_labels(objects: Sequence[Detection]) -> List[Detection]:
+    """Keep one label per object when two classes claim almost the same box."""
+    kept: List[Detection] = []
+    for candidate in objects:  # already sorted, most confident first
+        if any(_iou(candidate.box, other.box) >= SAME_OBJECT_IOU for other in kept):
+            continue
+        kept.append(candidate)
+    return kept
 
 
 def render_detections(
